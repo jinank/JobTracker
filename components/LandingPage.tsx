@@ -10,6 +10,7 @@ import {
   useScrollParallax,
 } from "@/components/landing/LandingMotion";
 import { LandingInternshipsSection } from "@/components/LandingInternshipsSection";
+import { LandingRecruiterOfferBanner } from "@/components/LandingRecruiterOfferBanner";
 import { LandingReferEarnSection } from "@/components/LandingReferEarnSection";
 import { SiteNavMarketing } from "@/components/SiteNav";
 import { MarketingFaqJsonLd } from "@/components/seo/MarketingFaqJsonLd";
@@ -487,6 +488,8 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      <LandingRecruiterOfferBanner />
 
       <LandingInternshipsSection />
 
