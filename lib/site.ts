@@ -31,7 +31,7 @@ export function getSupportEmail(): string {
   if (fromEnv && !fromEnv.includes("rethinksoft") && !fromEnv.includes("rethinkjobs")) {
     return fromEnv;
   }
-  return "support@summer2027internships.com";
+  return "summer2026internships@gmail.com";
 }
 
 /**
