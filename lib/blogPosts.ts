@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import { InternshipSearchChecklist } from "@/components/blog/posts/InternshipSearchChecklist";
-import { Summer2027InternshipFollowUpGuide } from "@/components/blog/posts/Summer2027InternshipFollowUpGuide";
 import { SummerInternshipsGuide } from "@/components/blog/posts/SummerInternshipsGuide";
 import { Summer2027InternshipsCompleteUsGuide } from "@/components/blog/posts/Summer2027InternshipsCompleteUsGuide";
 import { Summer2027InternshipsCompleteGuide } from "@/components/blog/posts/Summer2027InternshipsCompleteGuide";
@@ -26,26 +25,6 @@ export type BlogPost = {
 };
 
 export const BLOG_POSTS: BlogPost[] = [
-  {
-    slug: "follow-up-summer-2027-internship-applications",
-    title: "How to Follow Up on Summer 2027 Internship Applications",
-    description:
-      "When to follow up on a summer 2027 internship application, what to write, who to email, and how to track every reply in Gmail.",
-    publishedAt: "2026-12-10",
-    updatedAt: "2026-12-10",
-    readMinutes: 9,
-    category: "Internship Strategy",
-    tags: [
-      "summer 2027 internship follow up",
-      "internship follow up email",
-      "summer 2027 internships",
-      "internship application follow up",
-      "USA internships",
-      "Gmail tracking",
-      "college students",
-    ],
-    Content: Summer2027InternshipFollowUpGuide,
-  },
   {
     slug: "2027-summer-internships-complete-us-guide",
     title: "2027 Summer Internships: Complete U.S. Student Guide",
