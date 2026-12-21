@@ -5,6 +5,7 @@ import { parseInternshipQueryParams } from "@/lib/findJobsFilters";
 import { getAppUser } from "@/lib/requirePaid";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function GET(request: Request) {
   try {

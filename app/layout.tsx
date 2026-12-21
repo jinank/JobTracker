@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { RootJsonLd } from "@/components/seo/RootJsonLd";
@@ -11,6 +11,13 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-jakarta",
+});
+
+/** Rounded display face for home page headings. */
+const fredoka = Fredoka({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display",
 });
 
 export const metadata: Metadata = buildRootMetadata();
@@ -32,7 +39,7 @@ export default function RootLayout({
         <RootJsonLd />
       </head>
       <body
-        className={`${jakarta.variable} ${jakarta.className} min-h-screen bg-slate-50 antialiased flex flex-col`}
+        className={`${jakarta.variable} ${fredoka.variable} ${jakarta.className} min-h-screen bg-slate-50 antialiased flex flex-col`}
       >
         <GoogleAnalytics />
         <Providers>

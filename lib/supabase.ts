@@ -2,6 +2,11 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 let _client: SupabaseClient | null = null;
 
+/** Next.js caches server fetch() for up to a year. Internship rows change on every sync. */
+function supabaseFetch(input: RequestInfo | URL, init?: RequestInit) {
+  return fetch(input, { ...init, cache: "no-store" });
+}
+
 export function getSupabase(): SupabaseClient {
   if (_client) return _client;
 
@@ -15,7 +20,9 @@ export function getSupabase(): SupabaseClient {
     );
   }
 
-  _client = createClient(url, key);
+  _client = createClient(url, key, {
+    global: { fetch: supabaseFetch },
+  });
   return _client;
 }
 
