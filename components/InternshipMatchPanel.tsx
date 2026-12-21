@@ -34,6 +34,7 @@ export function InternshipMatchPanel({
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploadNote, setUploadNote] = useState<string | null>(null);
+  const [uploadNoteTone, setUploadNoteTone] = useState<"ok" | "warn">("ok");
 
   const selectedRoles = prefs.preferredRoles;
   const canMatch =
@@ -59,6 +60,7 @@ export function InternshipMatchPanel({
     if (!file) return;
 
     setUploadNote(null);
+    setUploadNoteTone("ok");
     const result = await onUploadResume(file);
     if (result) {
       const roles = result.suggestedRoles?.length
@@ -67,11 +69,17 @@ export function InternshipMatchPanel({
       const kw = result.keywordsAdded?.length
         ? ` ${result.keywordsAdded.length} skills detected.`
         : "";
-      const pdf =
-        (result as { hasPdfResume?: boolean }).hasPdfResume === true
-          ? ""
-          : " Upload a PDF when you are ready to use Auto Apply.";
-      setUploadNote(`Resume saved.${roles}${kw}${pdf}`);
+      const hasPdf = (result as { hasPdfResume?: boolean }).hasPdfResume === true;
+      const rawWarn = (result as { parseWarning?: string | null }).parseWarning;
+      const warn = typeof rawWarn === "string" && rawWarn.trim() ? rawWarn.trim() : null;
+      const pdf = hasPdf ? "" : " Upload a PDF when you are ready to use Auto Apply.";
+      if (warn) {
+        setUploadNote(warn);
+        setUploadNoteTone("warn");
+      } else {
+        setUploadNote(`Resume saved.${roles}${kw}${pdf}`);
+        setUploadNoteTone("ok");
+      }
       onPreferencesChange?.();
     }
   }
@@ -108,7 +116,13 @@ export function InternshipMatchPanel({
       )}
 
       {uploadNote && (
-        <p className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
+        <p
+          className={`mb-3 rounded-lg border px-2.5 py-2 text-xs ${
+            uploadNoteTone === "warn"
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-emerald-200 bg-emerald-50 text-emerald-900"
+          }`}
+        >
           {uploadNote}
         </p>
       )}

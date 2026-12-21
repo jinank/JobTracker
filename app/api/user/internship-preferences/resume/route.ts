@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { getAppUser } from "@/lib/requirePaid";
-import { extractResumeText } from "@/lib/resume/extractResumeText";
+import { extractResumeTextResult } from "@/lib/resume/extractResumeText";
 import { parseResumeForInternships } from "@/lib/openai/parseResumeForInternships";
 import {
   mergePreferredRoles,
@@ -42,31 +42,18 @@ export async function POST(request: Request) {
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  let resumeText: string;
-  try {
-    resumeText = await extractResumeText(buffer, file.name, file.type);
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : "Could not read resume file.";
-    return NextResponse.json({ error: message }, { status: 400 });
-  }
-
-  const analysis = await parseResumeForInternships(resumeText);
+  const isPdf =
+    file.type.toLowerCase().includes("pdf") || file.name.toLowerCase().endsWith(".pdf");
 
   const { data: existing } = await supabase
     .from("users")
-    .select("preferred_internship_roles, resume_storage_path")
+    .select("preferred_internship_roles, resume_storage_path, resume_text")
     .eq("id", user.userId)
     .single();
 
-  const preferredRoles = mergePreferredRoles(
-    (existing?.preferred_internship_roles as string[] | undefined) ?? [],
-    analysis.suggestedRoles
-  );
-
-  const isPdf =
-    file.type.toLowerCase().includes("pdf") || file.name.toLowerCase().endsWith(".pdf");
   let resumeStoragePath: string | null = null;
+  let parseWarning: string | null = null;
+
   if (isPdf) {
     try {
       resumeStoragePath = await uploadResumePdf(
@@ -85,10 +72,36 @@ export async function POST(request: Request) {
     await deleteResumePdf(existing.resume_storage_path);
   }
 
+  let extracted: { text: string; warning: string | null };
+  try {
+    extracted = await extractResumeTextResult(buffer, file.name, file.type, {
+      strict: !isPdf,
+    });
+  } catch (err) {
+    if (isPdf && resumeStoragePath) {
+      await deleteResumePdf(resumeStoragePath);
+    }
+    const message = err instanceof Error ? err.message : "Could not read resume file.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  parseWarning = extracted.warning;
+  let resumeText = extracted.text;
+  if (!resumeText && typeof existing?.resume_text === "string" && existing.resume_text.trim()) {
+    resumeText = existing.resume_text;
+  }
+
+  const analysis = await parseResumeForInternships(resumeText);
+
+  const preferredRoles = mergePreferredRoles(
+    (existing?.preferred_internship_roles as string[] | undefined) ?? [],
+    analysis.suggestedRoles
+  );
+
   const { data, error } = await supabase
     .from("users")
     .update({
-      resume_text: resumeText,
+      resume_text: resumeText || null,
       resume_filename: file.name,
       resume_keywords: analysis.keywords,
       preferred_internship_roles: preferredRoles,
@@ -115,6 +128,7 @@ export async function POST(request: Request) {
     suggestedRoles: analysis.suggestedRoles,
     keywordsAdded: analysis.keywords,
     hasPdfResume: Boolean(resumeStoragePath),
+    parseWarning,
   });
 }
 
