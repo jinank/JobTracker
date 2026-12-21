@@ -62,20 +62,22 @@ function FilterField({
   label,
   value,
   onChange,
+  className = "",
   children,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <label className="block">
+    <label className={`block min-w-[8.5rem] shrink-0 ${className}`.trim()}>
       <span className="mb-1.5 block text-xs font-medium text-slate-600">{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-scale-purple focus:outline-none focus:ring-2 focus:ring-scale-purple/20"
+        className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-scale-purple focus:outline-none focus:ring-2 focus:ring-scale-purple/20"
       >
         {children}
       </select>
@@ -300,104 +302,135 @@ export function FindJobsApp() {
     }
   }
 
-  const filtersPanel = (
-    <div className="space-y-4">
-      <p className="rounded-lg border border-violet-100 bg-violet-50/80 px-3 py-2 text-xs text-violet-900">
+  const filtersBar = (
+    <section
+      className="mb-6 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 shadow-sm"
+      aria-label="Internship filters"
+    >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-bold text-slate-900">Filters</h2>
+          {activeFilterCount > 0 && (
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+              {activeFilterCount} active
+            </span>
+          )}
+        </div>
+        {activeFilterCount > 0 && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50"
+          >
+            Clear all filters
+          </button>
+        )}
+      </div>
+
+      <p className="mb-4 rounded-lg border border-violet-100 bg-violet-50/80 px-3 py-2 text-xs text-violet-900">
         USA internships only, sourced from company career pages.
       </p>
 
-      <div className="relative">
-        <svg
-          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={2}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
-          />
-        </svg>
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-4">
+        <label className="block min-w-[12rem] flex-1 basis-48">
+          <span className="mb-1.5 block text-xs font-medium text-slate-600">
+            Search company, role, city
+          </span>
+          <div className="relative">
+            <svg
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2}
+              aria-hidden
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"
+              />
+            </svg>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                resetPage();
+              }}
+              placeholder="Search company, role, city"
+              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-scale-purple focus:outline-none focus:ring-2 focus:ring-scale-purple/20"
+            />
+          </div>
+        </label>
+
+        <FilterField
+          label="Date posted"
+          value={postedPreset}
+          onChange={(v) => {
+            setPostedPreset(v as PostedPreset);
             resetPage();
           }}
-          placeholder="Search company, role, city"
-          className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:border-scale-purple focus:outline-none focus:ring-2 focus:ring-scale-purple/20"
-        />
+        >
+          {POSTED_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </FilterField>
+
+        <FilterField
+          label="Role category"
+          value={roleCategory}
+          className="min-w-[10rem]"
+          onChange={(v) => {
+            setRoleCategory(v);
+            resetPage();
+          }}
+        >
+          {ROLE_CATEGORIES.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </FilterField>
+
+        <FilterField
+          label="Work type"
+          value={workType}
+          onChange={(v) => {
+            setWorkType(v as WorkTypeFilter);
+            resetPage();
+          }}
+        >
+          <option value="all">All</option>
+          {WORK_TYPES.map((w) => (
+            <option key={w} value={w}>
+              {w}
+            </option>
+          ))}
+        </FilterField>
+
+        <label className="block min-w-[11rem] flex-1 basis-40">
+          <span className="mb-1.5 block text-xs font-medium text-slate-600">US location</span>
+          <input
+            type="text"
+            value={locationQuery}
+            onChange={(e) => {
+              setLocationQuery(e.target.value);
+              resetPage();
+            }}
+            placeholder="e.g. San Francisco, CA, Remote"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-scale-purple focus:outline-none focus:ring-2 focus:ring-scale-purple/20"
+          />
+        </label>
       </div>
 
-      <FilterField
-        label="Date posted"
-        value={postedPreset}
-        onChange={(v) => {
-          setPostedPreset(v as PostedPreset);
-          resetPage();
-        }}
-      >
-        {POSTED_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </FilterField>
-
-      <FilterField
-        label="Role category"
-        value={roleCategory}
-        onChange={(v) => {
-          setRoleCategory(v);
-          resetPage();
-        }}
-      >
-        {ROLE_CATEGORIES.map((r) => (
-          <option key={r} value={r}>
-            {r}
-          </option>
-        ))}
-      </FilterField>
-
-      <FilterField
-        label="Work type"
-        value={workType}
-        onChange={(v) => {
-          setWorkType(v as WorkTypeFilter);
-          resetPage();
-        }}
-      >
-        <option value="all">All</option>
-        {WORK_TYPES.map((w) => (
-          <option key={w} value={w}>
-            {w}
-          </option>
-        ))}
-      </FilterField>
-
-      <label className="block">
-        <span className="mb-1.5 block text-xs font-medium text-slate-600">
-          US location
-        </span>
-        <input
-          type="text"
-          value={locationQuery}
-          onChange={(e) => {
-            setLocationQuery(e.target.value);
-            resetPage();
-          }}
-          placeholder="e.g. San Francisco, CA, Remote"
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-scale-purple focus:outline-none focus:ring-2 focus:ring-scale-purple/20"
-        />
-      </label>
-
-      <div className="border-t border-slate-200 pt-4 space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">List</p>
+      <div className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-4 border-t border-slate-200 pt-4">
+        <span className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">List</span>
         <FilterField
           label="Sort by"
+          className="min-w-[12rem] max-w-xs flex-1"
           value={`${sortField}-${sortDir}`}
           onChange={(v) => {
             const [field, dir] = v.split("-") as [JobSortField, SortDir];
@@ -431,17 +464,7 @@ export function FindJobsApp() {
           ))}
         </FilterField>
       </div>
-
-      {activeFilterCount > 0 && (
-        <button
-          type="button"
-          onClick={clearFilters}
-          className="w-full rounded-lg border border-slate-200 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50"
-        >
-          Clear all filters
-        </button>
-      )}
-    </div>
+    </section>
   );
 
   return (
@@ -462,7 +485,7 @@ export function FindJobsApp() {
             </p>
           </div>
           <div className="flex flex-col items-start gap-8 xl:flex-row">
-            <div className="min-w-0 w-full max-w-4xl flex-1">
+            <div className="min-w-0 w-full flex-1">
               <div className="mb-4 xl:hidden">
                 <button
                   type="button"
@@ -470,14 +493,7 @@ export function FindJobsApp() {
                   className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800"
                   aria-expanded={mobileFiltersOpen}
                 >
-                  <span>
-                    Filters
-                    {activeFilterCount > 0 ? (
-                      <span className="ml-2 rounded-full bg-scale-purple px-2 py-0.5 text-[10px] font-bold text-white">
-                        {activeFilterCount}
-                      </span>
-                    ) : null}
-                  </span>
+                  <span>Match &amp; Auto Apply</span>
                   <svg
                     className={`h-4 w-4 text-slate-500 transition-transform ${mobileFiltersOpen ? "rotate-180" : ""}`}
                     fill="none"
@@ -492,12 +508,11 @@ export function FindJobsApp() {
                   <div className="mt-3 space-y-3">
                     {matchPanel}
                     {applyPanel}
-                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                      {filtersPanel}
-                    </div>
                   </div>
                 )}
               </div>
+
+              {filtersBar}
 
               {error && (
                 <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -611,21 +626,10 @@ export function FindJobsApp() {
 
             <aside
               className="hidden w-72 shrink-0 self-start space-y-4 xl:sticky xl:top-28 xl:block"
-              aria-label="Internship filters"
+              aria-label="Match and Auto Apply"
             >
               {matchPanel}
               {applyPanel}
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 shadow-sm">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-slate-900">Filters</h2>
-                  {activeFilterCount > 0 && (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      {activeFilterCount} active
-                    </span>
-                  )}
-                </div>
-                {filtersPanel}
-              </div>
             </aside>
           </div>
         </div>
