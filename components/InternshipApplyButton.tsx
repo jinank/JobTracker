@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { JobListing } from "@/types/jobListing";
+import { LoginLink } from "@/components/LoginLink";
 import { AUTO_APPLY_PACK_LABEL } from "@/lib/autoApplyPack";
 import { isInFlightStatus, type PublicTsentaApplication } from "@/lib/tsenta/types";
 
@@ -18,6 +19,9 @@ type Props = {
   job: JobListing;
   /** Show the one-click Auto Apply control. Off: a plain link to the company site. */
   autoApply?: boolean;
+  /** No company apply link — prompt sign-in (public landing / listing pages). */
+  requireSignIn?: boolean;
+  signInCallbackUrl?: string;
   application?: PublicTsentaApplication;
   profileReady?: boolean;
   /** Credits left, or null while loading. One application uses one. */
@@ -31,6 +35,8 @@ type Props = {
 export function InternshipApplyButton({
   job,
   autoApply = false,
+  requireSignIn = false,
+  signInCallbackUrl = "/find-internships",
   application,
   profileReady = false,
   credits = null,
@@ -41,11 +47,24 @@ export function InternshipApplyButton({
 }: Props) {
   const [starting, setStarting] = useState(false);
 
-  const siteLink = (label: string, className: string) => (
-    <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className={className}>
-      {label}
-    </a>
-  );
+  const siteLink = (label: string, className: string) => {
+    if (!job.applyUrl) return null;
+    return (
+      <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className={className}>
+        {label}
+      </a>
+    );
+  };
+
+  if (requireSignIn) {
+    return (
+      <LoginLink
+        label="Sign in to apply"
+        callbackUrl={signInCallbackUrl}
+        className={linkClass}
+      />
+    );
+  }
 
   if (application?.status === "submitted") {
     return (
@@ -76,7 +95,9 @@ export function InternshipApplyButton({
   }
 
   if (!autoApply) {
-    return siteLink("Apply", linkClass);
+    return siteLink("Apply", linkClass) ?? (
+      <span className="text-xs text-slate-400">Sign in to apply</span>
+    );
   }
 
   const failed = application?.status === "failed";

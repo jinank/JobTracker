@@ -134,9 +134,33 @@ Server-side apply uses `TSENTA_PARTNER_KEY` in `.env.local` (never expose it to 
 TSENTA_PARTNER_KEY=
 # Signing secret for POST /api/webhooks/tsenta (refused without it; the board also polls status)
 # TSENTA_WEBHOOK_SECRET=
-# Credit packs ($1 for 10 applications) are sold through Stripe one-time checkout
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
+# Auto Apply credit packs (10 credits) via Dodo Payments — USD and INR products in the dashboard
+DODO_PAYMENTS_API_KEY=
+DODO_PAYMENTS_WEBHOOK_SECRET=
+# DODO_PAYMENTS_ENVIRONMENT=test_mode
+# DODO_AUTO_APPLY_PRODUCT_ID_USD=
+# DODO_AUTO_APPLY_PRODUCT_ID_INR=
+# Optional single product with adaptive pricing: DODO_AUTO_APPLY_PRODUCT_ID=
+# Display label for INR packs (actual charge = product price in Dodo): AUTO_APPLY_PACK_PRICE_INR_PAISE=9900
 ```
 
 Until the key is set, Apply stays a career-page link. Each application uses one credit, returned if it fails.
+
+### Internship listings from Tsenta
+
+When `TSENTA_PARTNER_KEY` is set, `npm run sync:internships` (and the Vercel cron) ingest **US internships from the Tsenta jobs catalog** (`canApply` only) instead of Greenhouse/Lever/Fantastic. Apply uses each row’s `listingId` automatically. Run `supabase/migration_v20_tsenta_catalog.sql` in the SQL editor.
+
+Your partner account needs **jobs database access** (see `npm run probe:tsenta-catalog`). Each job returned counts against catalog quota; sync fans out by US state up to `TSENTA_CATALOG_QUOTA_RESERVE` (default 25) jobs remaining.
+
+To keep the old board scrapers as well, set:
+
+```env
+INTERNSHIP_SYNC_LEGACY=true
+```
+
+Optional:
+
+```env
+TSENTA_CATALOG_POSTED_DAYS=30
+TSENTA_CATALOG_QUOTA_RESERVE=25
+```

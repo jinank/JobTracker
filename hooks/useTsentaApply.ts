@@ -178,10 +178,12 @@ export function useTsentaApply(enabled: boolean) {
   }, []);
 
   /** After checkout: true when the payment is confirmed and the credits are on the account. */
-  const confirmPurchase = useCallback(async (sessionId: string): Promise<boolean> => {
+  const confirmPurchase = useCallback(
+    async (id: string, isPaymentId = false): Promise<boolean> => {
     try {
+      const param = isPaymentId ? "payment_id" : "session_id";
       const res = await fetch(
-        `/api/checkout/auto-apply?session_id=${encodeURIComponent(sessionId)}`
+        `/api/checkout/auto-apply?${param}=${encodeURIComponent(id)}`
       );
       const data = await res.json();
       if (typeof data.credits === "number") setCredits(data.credits);
@@ -189,7 +191,9 @@ export function useTsentaApply(enabled: boolean) {
     } catch {
       return false;
     }
-  }, []);
+  },
+    []
+  );
 
   return { byKey, credits, apply, answer, buyCredits, buying, confirmPurchase, refresh, error };
 }

@@ -21,3 +21,13 @@ export function getTsentaWebhookSecret(): string | null {
 export function tsentaNotConfiguredMessage(): string {
   return "Auto Apply is not available right now. Open the listing and apply on the company site.";
 }
+
+/** When set, internship sync still pulls Greenhouse/Lever/Fantastic (default: Tsenta catalog only). */
+export function internshipSyncUsesLegacyBoards(): boolean {
+  return process.env.INTERNSHIP_SYNC_LEGACY === "true";
+}
+
+/** Primary listing ingest: Tsenta jobs catalog when a partner key is set. */
+export function internshipSyncUsesTsentaCatalog(): boolean {
+  return isTsentaConfigured() && !internshipSyncUsesLegacyBoards();
+}

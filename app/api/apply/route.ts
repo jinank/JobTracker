@@ -95,11 +95,12 @@ export async function POST(request: Request) {
   let applyUrl = typeof body.applyUrl === "string" ? body.applyUrl.trim() : "";
   let company = "";
   let roleTitle = "";
+  let tsentaCatalogListingId: string | null = null;
 
   if (listingId) {
     const { data: listing, error } = await supabase
       .from("job_listings")
-      .select("id, apply_url, company, title")
+      .select("id, apply_url, company, title, external_id, job_sources!inner(ats)")
       .eq("id", listingId)
       .maybeSingle();
     if (error || !listing) {
@@ -108,13 +109,18 @@ export async function POST(request: Request) {
     applyUrl = String(listing.apply_url ?? "");
     company = String(listing.company ?? "");
     roleTitle = String(listing.title ?? "");
+    const joinedSource = listing.job_sources as { ats: string } | { ats: string }[] | null;
+    const sourceAts = Array.isArray(joinedSource) ? joinedSource[0]?.ats : joinedSource?.ats;
+    if (sourceAts === "tsenta" && listing.external_id) {
+      tsentaCatalogListingId = String(listing.external_id);
+    }
   }
 
   if (!applyUrl) {
     return NextResponse.json({ error: "Missing apply URL." }, { status: 400 });
   }
 
-  if (isClearlyUnsupportedApplyUrl(applyUrl)) {
+  if (!tsentaCatalogListingId && isClearlyUnsupportedApplyUrl(applyUrl)) {
     return NextResponse.json(
       {
         error: "Auto Apply can't submit this posting. Apply on the company site instead.",
@@ -190,9 +196,11 @@ export async function POST(request: Request) {
   try {
     remote = await createApplication({
       externalUserId: user.userId,
-      jobUrl: applyUrl,
       candidate: toCandidatePayload(profile, user.email, resumeUrl),
       idempotencyKey: attemptId,
+      ...(tsentaCatalogListingId
+        ? { listingId: tsentaCatalogListingId }
+        : { jobUrl: applyUrl }),
     });
   } catch (err) {
     await refundAutoApplyCredit(user.userId, attemptId);

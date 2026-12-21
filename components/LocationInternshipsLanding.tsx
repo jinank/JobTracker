@@ -163,6 +163,8 @@ export function LocationInternshipsLanding({ page, initial }: Props) {
             <InternshipTable
               jobs={pageJobs}
               showWorkType={false}
+              requireSignIn
+              signInCallbackUrl="/find-internships"
               emptyMessage={`No ${page.heading.toLowerCase()} match your search yet. Try clearing filters or browse all internships.`}
             />
 

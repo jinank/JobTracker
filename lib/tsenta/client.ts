@@ -136,16 +136,22 @@ export function toRemoteApplication(event: ApplicationEvent): RemoteApplication 
 
 export async function createApplication(input: {
   externalUserId: string;
-  jobUrl: string;
   candidate: Candidate;
   /** One UUID per attempt; a retry of the same attempt reuses it. */
   idempotencyKey: string;
+  /** Prefer listingId from the Tsenta catalog (stored as job_listings.external_id). */
+  listingId?: string;
+  jobUrl?: string;
 }): Promise<{ id: string; status: TsentaApplicationStatus; ats: string | null }> {
+  if (!input.listingId && !input.jobUrl) {
+    throw new TsentaApiError("Missing job listing.", 400, "missing_job");
+  }
+
   const accepted = await call((client) =>
     client.applications.create(
       {
         externalUserId: input.externalUserId,
-        jobUrl: input.jobUrl,
+        ...(input.listingId ? { listingId: input.listingId } : { jobUrl: input.jobUrl! }),
         candidate: input.candidate,
         reviewBeforeSubmit: false,
       },

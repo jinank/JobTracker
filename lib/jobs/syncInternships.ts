@@ -11,6 +11,8 @@ import { isUsInternship, isInternshipTitle } from "@/lib/jobs/isUsInternship";
 import { resolveGreenhouseLocation } from "@/lib/jobs/resolveGreenhouseLocation";
 import { resolveAshbyLocation } from "@/lib/jobs/fetchers/ashby";
 import { syncFantasticInternships } from "@/lib/jobs/syncFantasticJobs";
+import { syncTsentaCatalog } from "@/lib/jobs/syncTsentaCatalog";
+import { internshipSyncUsesTsentaCatalog } from "@/lib/tsenta/config";
 import type { JobSourceRow } from "@/types/jobListing";
 
 export type SyncInternshipsResult = {
@@ -46,7 +48,7 @@ async function syncOneSource(
     errors: [],
   };
 
-  if (source.ats === "fantastic") {
+  if (source.ats === "fantastic" || source.ats === "tsenta") {
     return slice;
   }
 
@@ -249,7 +251,34 @@ export async function syncInternships(): Promise<SyncInternshipsResult> {
   }
 
   const now = new Date().toISOString();
-  const list = ((sources ?? []) as JobSourceRow[]).filter((s) => s.ats !== "fantastic");
+
+  if (internshipSyncUsesTsentaCatalog()) {
+    const tsentaSlice = await syncTsentaCatalog(now);
+    result.sourcesProcessed += 1;
+    mergeSlice(result, tsentaSlice);
+
+    if (runId) {
+      await supabase
+        .from("job_sync_runs")
+        .update({
+          finished_at: new Date().toISOString(),
+          sources_processed: result.sourcesProcessed,
+          fetched: result.fetched,
+          internships_kept: result.internshipsKept,
+          us_kept: result.usKept,
+          upserted: result.upserted,
+          deactivated: result.deactivated,
+          errors: result.errors,
+        })
+        .eq("id", runId);
+    }
+
+    return result;
+  }
+
+  const list = ((sources ?? []) as JobSourceRow[]).filter(
+    (s) => s.ats !== "fantastic" && s.ats !== "tsenta"
+  );
 
   for (let i = 0; i < list.length; i += PARALLEL_SOURCES) {
     const batch = list.slice(i, i + PARALLEL_SOURCES);

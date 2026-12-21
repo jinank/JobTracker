@@ -1,6 +1,6 @@
 # JobTracker (GlanceAI)
 
-Next.js + Supabase + Stripe + browser extension. **Edit only this repo.**
+Next.js + Supabase + Dodo Payments (credits) + browser extension. **Edit only this repo.**
 
 ## Verify before done
 
@@ -15,7 +15,7 @@ Next.js + Supabase + Stripe + browser extension. **Edit only this repo.**
 
 - `.env.local` only — never commit API keys or Supabase service role
 - Auth/RLS changes need explicit test steps (login flow, protected route)
-- Stripe: test mode keys only unless user says production
+- Dodo Payments: `test_mode` API keys unless user says production
 
 ## Session discipline
 

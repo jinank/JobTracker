@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { queryInternships } from "@/lib/jobs/queryInternships";
 import { getInternshipUserPrefs } from "@/lib/jobs/getInternshipUserPrefs";
 import { parseInternshipQueryParams } from "@/lib/findJobsFilters";
+import { stripApplyUrlsFromResult } from "@/lib/jobs/publicListingAccess";
 import { getAppUser } from "@/lib/requirePaid";
 
 export const dynamic = "force-dynamic";
@@ -12,15 +13,16 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const params = parseInternshipQueryParams(searchParams);
 
+    const user = await getAppUser();
     let userPrefs = null;
-    if (params.forMe) {
-      const user = await getAppUser();
-      if (user) {
-        userPrefs = await getInternshipUserPrefs(user.userId);
-      }
+    if (params.forMe && user) {
+      userPrefs = await getInternshipUserPrefs(user.userId);
     }
 
-    const result = await queryInternships(params, userPrefs);
+    let result = await queryInternships(params, userPrefs);
+    if (!user) {
+      result = stripApplyUrlsFromResult(result);
+    }
     return NextResponse.json(result, {
       headers: {
         "Cache-Control": "private, no-store, no-cache, max-age=0, must-revalidate",

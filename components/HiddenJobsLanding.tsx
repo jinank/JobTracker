@@ -206,6 +206,8 @@ export function HiddenJobsLanding() {
             showWorkType={false}
             recencyField="updated"
             recencyLabel="Added"
+            requireSignIn
+            signInCallbackUrl="/find-internships"
             emptyMessage="No internships match your filters yet. Listings sync every few hours from company career pages."
           />
         </div>

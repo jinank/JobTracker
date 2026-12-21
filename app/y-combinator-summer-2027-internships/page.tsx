@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LocationInternshipsLanding } from "@/components/LocationInternshipsLanding";
 import { YC_SUMMER_2027_INTERNSHIPS_PAGE } from "@/lib/internshipTopicPages";
+import { stripApplyUrlsFromResult } from "@/lib/jobs/publicListingAccess";
 import { queryInternships } from "@/lib/jobs/queryInternships";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -17,18 +18,20 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function YcSummer2027InternshipsPage() {
-  const initial = await queryInternships({
-    search: "",
-    roleCategory: "All roles",
-    workType: "all",
-    experienceLevel: "all",
-    postedPreset: "all",
-    locationQuery: "",
-    companyMatchers: page.companyMatchers,
-    sortField: "posted",
-    sortDir: "asc",
-    limit: 5000,
-  });
+  const initial = stripApplyUrlsFromResult(
+    await queryInternships({
+      search: "",
+      roleCategory: "All roles",
+      workType: "all",
+      experienceLevel: "all",
+      postedPreset: "all",
+      locationQuery: "",
+      companyMatchers: page.companyMatchers,
+      sortField: "posted",
+      sortDir: "asc",
+      limit: 5000,
+    })
+  );
 
   return <LocationInternshipsLanding page={page} initial={initial} />;
 }

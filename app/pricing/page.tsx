@@ -5,21 +5,28 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { SiteNavMarketing } from "@/components/SiteNav";
 import { LoginLink } from "@/components/LoginLink";
+import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
 import {
-  AUTO_APPLY_PACK_CREDITS,
-  AUTO_APPLY_PACK_LABEL,
-} from "@/lib/autoApplyPack";
+  autoApplyPackLabel,
+  type AutoApplyCurrency,
+  AUTO_APPLY_CURRENCIES,
+} from "@/lib/payments/autoApplyCurrency";
 
 export default function PricingPage() {
   const { data: session } = useSession();
   const [buying, setBuying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<AutoApplyCurrency>("USD");
 
   const buyCredits = async () => {
     setBuying(true);
     setError(null);
     try {
-      const res = await fetch("/api/checkout/auto-apply", { method: "POST" });
+      const res = await fetch("/api/checkout/auto-apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currency }),
+      });
       const data = await res.json();
       if (res.ok && typeof data.url === "string") {
         window.location.href = data.url;
@@ -58,6 +65,23 @@ export default function PricingPage() {
             credit is returned if an application does not go through. You can always apply on the
             company site instead.
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-500">Pay in</span>
+            {AUTO_APPLY_CURRENCIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCurrency(c)}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  currency === c
+                    ? "border-scale-purple bg-violet-50 text-scale-purple"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
           {error ? <p className="mt-4 text-sm text-rose-600">{error}</p> : null}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             {session ? (
@@ -67,7 +91,7 @@ export default function PricingPage() {
                 disabled={buying}
                 className="inline-flex items-center justify-center rounded-xl bg-scale-purple px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-scale-purple-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {buying ? "Opening checkout…" : AUTO_APPLY_PACK_LABEL}
+                {buying ? "Opening checkout…" : autoApplyPackLabel(currency)}
               </button>
             ) : (
               <LoginLink

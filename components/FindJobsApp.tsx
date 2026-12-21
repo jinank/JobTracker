@@ -133,14 +133,19 @@ export function FindJobsApp() {
   const [creditNotice, setCreditNotice] = useState<string | null>(null);
   const answering = answeringKey ? applyByKey[answeringKey] : undefined;
 
-  // Back from checkout: confirm the payment, then drop the session id from the address bar.
+  // Back from Dodo checkout: confirm payment, then clear return query params.
   useEffect(() => {
     const url = new URL(window.location.href);
+    const paymentId = url.searchParams.get("payment_id");
     const sessionId = url.searchParams.get("credits_session");
-    if (!sessionId) return;
+    const confirmKey = paymentId ?? sessionId;
+    if (!confirmKey) return;
     url.searchParams.delete("credits_session");
+    url.searchParams.delete("payment_id");
+    url.searchParams.delete("status");
+    url.searchParams.delete("email");
     window.history.replaceState(null, "", url.toString());
-    void confirmPurchase(sessionId).then((paid) => {
+    void confirmPurchase(confirmKey, Boolean(paymentId)).then((paid) => {
       setCreditNotice(
         paid
           ? `${AUTO_APPLY_PACK_CREDITS} Auto Apply credits added.`

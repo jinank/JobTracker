@@ -28,6 +28,8 @@ type InternshipTableProps = {
   recencyField?: "posted" | "updated";
   recencyLabel?: string;
   autoApply?: boolean;
+  requireSignIn?: boolean;
+  signInCallbackUrl?: string;
   applicationsByKey?: Record<string, PublicTsentaApplication>;
   profileReady?: boolean;
   credits?: number | null;
@@ -45,6 +47,8 @@ export function InternshipTable({
   recencyField = "posted",
   recencyLabel = "Posted",
   autoApply = false,
+  requireSignIn = false,
+  signInCallbackUrl = "/find-internships",
   applicationsByKey,
   profileReady = false,
   credits = null,
@@ -154,6 +158,8 @@ export function InternshipTable({
                   <InternshipApplyButton
                     job={job}
                     autoApply={autoApply}
+                    requireSignIn={requireSignIn}
+                    signInCallbackUrl={signInCallbackUrl}
                     application={
                       applicationsByKey?.[job.id] ?? applicationsByKey?.[job.applyUrl]
                     }

@@ -1,81 +1,161 @@
 import { NextResponse } from "next/server";
-import { fulfillAutoApplyCheckout } from "@/lib/autoApplyCheckout";
-import { getAutoApplyCredits } from "@/lib/autoApplyCredits";
 import {
-  AUTO_APPLY_CHECKOUT_KIND,
-  AUTO_APPLY_PACK_CREDITS,
-  AUTO_APPLY_PACK_PRICE_CENTS,
-} from "@/lib/autoApplyPack";
+  AUTO_APPLY_METADATA_KIND_KEY,
+  AUTO_APPLY_METADATA_USER_KEY,
+  fulfillAutoApplyCheckout,
+  isAutoApplyPaymentMetadata,
+} from "@/lib/autoApplyCheckout";
+import { AUTO_APPLY_CHECKOUT_KIND } from "@/lib/autoApplyPack";
+import { getAutoApplyCredits } from "@/lib/autoApplyCredits";
+import { dodoClient, formatDodoCheckoutError, isDodoPaymentsConfigured } from "@/lib/dodo/client";
+import {
+  autoApplyProductId,
+  detectAutoApplyCurrency,
+  isAutoApplyCurrency,
+  type AutoApplyCurrency,
+} from "@/lib/payments/autoApplyCurrency";
 import { getAppUser } from "@/lib/requirePaid";
-import { stripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
 const RETURN_PATH = "/find-internships";
 
-/** Starts a one-time checkout for one pack of Auto Apply credits. */
-export async function POST() {
+function readMetadata(metadata: Record<string, unknown>): { kind: string | null; userId: string | null } {
+  const kind = metadata[AUTO_APPLY_METADATA_KIND_KEY];
+  const userId = metadata[AUTO_APPLY_METADATA_USER_KEY];
+  return {
+    kind: typeof kind === "string" ? kind : null,
+    userId: typeof userId === "string" ? userId : null,
+  };
+}
+
+/** Starts a one-time Dodo checkout for one pack of Auto Apply credits. */
+export async function POST(request: Request) {
   const user = await getAppUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
-  if (!process.env.STRIPE_SECRET_KEY) {
+  if (!isDodoPaymentsConfigured()) {
     return NextResponse.json(
       { error: "Buying credits is not available right now." },
       { status: 503 }
     );
   }
 
-  const base = process.env.NEXTAUTH_URL;
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    payment_method_types: ["card"],
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: AUTO_APPLY_PACK_PRICE_CENTS,
-          product_data: {
-            name: `${AUTO_APPLY_PACK_CREDITS} Auto Apply credits`,
-            description: "One credit submits one internship application for you.",
-          },
-        },
-      },
-    ],
-    customer_email: user.email,
-    metadata: {
-      kind: AUTO_APPLY_CHECKOUT_KIND,
-      userId: user.userId,
-      email: user.email,
-    },
-    success_url: `${base}${RETURN_PATH}?credits_session={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${base}${RETURN_PATH}`,
-  });
+  let bodyCurrency: AutoApplyCurrency | null = null;
+  const contentType = request.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    try {
+      const body = (await request.json()) as { currency?: unknown };
+      if (isAutoApplyCurrency(body.currency)) bodyCurrency = body.currency;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+    }
+  }
 
-  return NextResponse.json({ url: session.url });
+  const currency = bodyCurrency ?? detectAutoApplyCurrency(request);
+  const productId = autoApplyProductId(currency);
+  if (!productId) {
+    return NextResponse.json(
+      {
+        error:
+          "Credit checkout is not configured. Set DODO_AUTO_APPLY_PRODUCT_ID_USD and DODO_AUTO_APPLY_PRODUCT_ID_INR (or DODO_AUTO_APPLY_PRODUCT_ID).",
+      },
+      { status: 503 }
+    );
+  }
+
+  const base = process.env.NEXTAUTH_URL;
+  if (!base) {
+    return NextResponse.json({ error: "App URL is not configured." }, { status: 503 });
+  }
+
+  try {
+    const client = dodoClient();
+    const session = await client.checkoutSessions.create({
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      billing_currency: currency,
+      customer: { email: user.email },
+      metadata: {
+        [AUTO_APPLY_METADATA_KIND_KEY]: AUTO_APPLY_CHECKOUT_KIND,
+        [AUTO_APPLY_METADATA_USER_KEY]: user.userId,
+        email: user.email,
+      },
+      return_url: `${base}${RETURN_PATH}`,
+      cancel_url: `${base}${RETURN_PATH}`,
+    });
+
+    if (!session.checkout_url) {
+      return NextResponse.json({ error: "Could not open checkout." }, { status: 502 });
+    }
+
+    return NextResponse.json({ url: session.checkout_url, currency });
+  } catch (err) {
+    return NextResponse.json({ error: formatDodoCheckoutError(err) }, { status: 502 });
+  }
 }
 
-/** On return from checkout: confirms the payment with Stripe and adds the credits if it's paid. */
+/** After checkout: confirm with Dodo and grant credits when paid (webhook is still source of truth). */
 export async function GET(request: Request) {
   const user = await getAppUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
-
-  const sessionId = new URL(request.url).searchParams.get("session_id") ?? "";
-  if (!sessionId.startsWith("cs_")) {
-    return NextResponse.json({ error: "Missing checkout session." }, { status: 400 });
+  if (!isDodoPaymentsConfigured()) {
+    return NextResponse.json({ error: "Checkout not configured." }, { status: 503 });
   }
 
+  const { searchParams } = new URL(request.url);
+  const paymentId = searchParams.get("payment_id")?.trim() ?? "";
+  const sessionId =
+    searchParams.get("session_id")?.trim() ??
+    searchParams.get("credits_session")?.trim() ??
+    "";
+
   let paid = false;
+
   try {
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    if (session.metadata?.userId !== user.userId) {
-      return NextResponse.json({ error: "Checkout session not found." }, { status: 404 });
+    const client = dodoClient();
+
+    if (paymentId) {
+      const payment = await client.payments.retrieve(paymentId);
+      const meta = (payment.metadata ?? {}) as Record<string, unknown>;
+      if (!isAutoApplyPaymentMetadata(meta) || readMetadata(meta).userId !== user.userId) {
+        return NextResponse.json({ error: "Payment not found." }, { status: 404 });
+      }
+      if (payment.status === "succeeded" && payment.checkout_session_id) {
+        await fulfillAutoApplyCheckout({
+          userId: user.userId,
+          checkoutSessionId: payment.checkout_session_id,
+          paymentId: payment.payment_id,
+          amountMinor: payment.total_amount,
+          currency: payment.currency,
+        });
+        paid = true;
+      }
+    } else if (sessionId) {
+      const session = await client.checkoutSessions.retrieve(sessionId);
+      if (!session.payment_id) {
+        return NextResponse.json({ paid: false, credits: await getAutoApplyCredits(user.userId) });
+      }
+      const payment = await client.payments.retrieve(session.payment_id);
+      const meta = (payment.metadata ?? {}) as Record<string, unknown>;
+      if (!isAutoApplyPaymentMetadata(meta) || readMetadata(meta).userId !== user.userId) {
+        return NextResponse.json({ error: "Checkout session not found." }, { status: 404 });
+      }
+      if (payment.status === "succeeded" && payment.checkout_session_id) {
+        await fulfillAutoApplyCheckout({
+          userId: user.userId,
+          checkoutSessionId: payment.checkout_session_id,
+          paymentId: payment.payment_id,
+          amountMinor: payment.total_amount,
+          currency: payment.currency,
+        });
+        paid = true;
+      }
+    } else {
+      return NextResponse.json({ error: "Missing payment or session id." }, { status: 400 });
     }
-    await fulfillAutoApplyCheckout(session);
-    paid = session.payment_status === "paid";
   } catch {
     return NextResponse.json({ error: "Could not confirm the payment." }, { status: 502 });
   }

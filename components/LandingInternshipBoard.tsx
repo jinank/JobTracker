@@ -108,6 +108,7 @@ export function LandingInternshipBoard({ jobs, stats, loading }: Props) {
               loading={loading}
               recencyField="updated"
               recencyLabel="Added"
+              requireSignIn
               emptyMessage="Internships sync every few hours. Check back soon."
             />
           </div>

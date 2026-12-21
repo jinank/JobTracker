@@ -1,35 +1,46 @@
-import type Stripe from "stripe";
 import { grantAutoApplyPurchase } from "@/lib/autoApplyCredits";
 import { AUTO_APPLY_CHECKOUT_KIND, AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
 import { supabase } from "@/lib/supabase";
 
-export function isAutoApplyCheckout(session: Stripe.Checkout.Session): boolean {
-  return session.mode === "payment" && session.metadata?.kind === AUTO_APPLY_CHECKOUT_KIND;
+export const AUTO_APPLY_METADATA_KIND_KEY = "kind";
+export const AUTO_APPLY_METADATA_USER_KEY = "userId";
+
+export function isAutoApplyPaymentMetadata(
+  metadata: Record<string, unknown> | null | undefined
+): boolean {
+  return metadata?.[AUTO_APPLY_METADATA_KIND_KEY] === AUTO_APPLY_CHECKOUT_KIND;
 }
 
+export type FulfillAutoApplyInput = {
+  userId: string;
+  /** Ledger idempotency key — Dodo checkout session id. */
+  checkoutSessionId: string;
+  paymentId: string | null;
+  amountMinor: number;
+  currency: string;
+};
+
 /**
- * Adds the pack's credits for a paid checkout session, once. Both the Stripe webhook and the
- * return from checkout call this, and only the first one adds anything.
+ * Grants the pack once per checkout session. Webhook and return URL both call this;
+ * only the first call adds credits.
  */
 export async function fulfillAutoApplyCheckout(
-  session: Stripe.Checkout.Session
-): Promise<{ granted: boolean; userId: string | null }> {
-  const userId = session.metadata?.userId ?? null;
-  if (!isAutoApplyCheckout(session) || !userId || session.payment_status !== "paid") {
-    return { granted: false, userId };
-  }
-
-  const granted = await grantAutoApplyPurchase(userId, session.id, AUTO_APPLY_PACK_CREDITS);
+  input: FulfillAutoApplyInput
+): Promise<{ granted: boolean }> {
+  const granted = await grantAutoApplyPurchase(
+    input.userId,
+    input.checkoutSessionId,
+    AUTO_APPLY_PACK_CREDITS
+  );
   if (granted) {
     await supabase.from("payments").insert({
-      user_id: userId,
-      stripe_session_id: session.id,
-      stripe_payment_intent:
-        typeof session.payment_intent === "string" ? session.payment_intent : null,
-      amount_cents: session.amount_total ?? 0,
-      currency: session.currency ?? "usd",
+      user_id: input.userId,
+      stripe_session_id: input.checkoutSessionId,
+      stripe_payment_intent: input.paymentId,
+      amount_cents: input.amountMinor,
+      currency: input.currency.toLowerCase(),
       status: "completed",
     });
   }
-  return { granted, userId };
+  return { granted };
 }
