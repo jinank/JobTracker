@@ -1,3 +1,5 @@
+import type { Candidate } from "@tsenta/sdk";
+
 export type ApplyProfile = {
   firstName: string;
   lastName: string;
@@ -15,12 +17,9 @@ export type ApplyProfile = {
   canStartImmediately: boolean;
   university: string;
   degree: string;
-  workdayPassword?: string;
 };
 
-export type ApplyProfilePublic = Omit<ApplyProfile, "workdayPassword"> & {
-  hasWorkdayPassword: boolean;
-};
+export type ApplyProfilePublic = ApplyProfile;
 
 const EMPTY: ApplyProfile = {
   firstName: "",
@@ -69,7 +68,6 @@ export function parseStoredApplyProfile(raw: unknown): ApplyProfile | null {
   const zipCode = asString(row.zipCode);
   const university = asString(row.university);
   const degree = asString(row.degree);
-  const workdayPassword = asString(row.workdayPassword) || undefined;
 
   return {
     firstName,
@@ -88,7 +86,6 @@ export function parseStoredApplyProfile(raw: unknown): ApplyProfile | null {
     canStartImmediately: asBool(row.canStartImmediately, true),
     university,
     degree,
-    workdayPassword,
   };
 }
 
@@ -97,12 +94,7 @@ export function mergeApplyProfile(
   patch: Record<string, unknown>
 ): ApplyProfile {
   const base = existing ?? emptyApplyProfile();
-  const next = parseStoredApplyProfile({ ...base, ...patch }) ?? base;
-  const incomingPassword = asString(patch.workdayPassword);
-  if (!incomingPassword) {
-    next.workdayPassword = existing?.workdayPassword;
-  }
-  return next;
+  return parseStoredApplyProfile({ ...base, ...patch }) ?? base;
 }
 
 export function applyProfileMissingFields(profile: ApplyProfile): string[] {
@@ -147,7 +139,6 @@ export function toPublicApplyProfile(profile: ApplyProfile | null): ApplyProfile
     canStartImmediately: p.canStartImmediately,
     university: p.university,
     degree: p.degree,
-    hasWorkdayPassword: Boolean(p.workdayPassword),
   };
 }
 
@@ -161,36 +152,33 @@ export function splitDisplayName(name: string | null | undefined): {
   return { firstName: parts[0], lastName: parts.slice(1).join(" ") };
 }
 
-export function toTsentaProfilePayload(profile: ApplyProfile, email: string) {
+/** US numbers typed as 10 digits become +1XXXXXXXXXX; anything else keeps its digits. */
+export function normalizePhone(phone: string): string {
+  const digits = phone.replace(/\D+/g, "");
+  if (digits.length === 10) return `+1${digits}`;
+  return digits ? `+${digits}` : "";
+}
+
+/** Only what the student entered: the form is answered from these fields. */
+export function toCandidatePayload(
+  profile: ApplyProfile,
+  email: string,
+  resumeUrl: string
+): Candidate {
   return {
-    personalInformation: {
-      firstName: profile.firstName,
-      lastName: profile.lastName,
-      isOver18: profile.isOver18,
-      email,
-      phone: profile.phone,
-      address: profile.address,
-      city: profile.city,
-      state: profile.state,
-      country: profile.country,
-      zipCode: profile.zipCode,
-    },
-    workAuthorization: {
-      isAuthorizedToWork: profile.isAuthorizedToWork,
-      needsSponsorship: profile.needsSponsorship,
-    },
-    workPreferences: {
-      canWorkInPerson: profile.canWorkInPerson,
-      canRelocate: profile.canRelocate,
-      canStartImmediately: profile.canStartImmediately,
-      hasTransportation: true,
-      hasAccommodations: false,
-    },
-    backgroundCheck: {
-      hasWorkedForCompanyBefore: false,
-      hasGovernmentClearance: false,
-      hasGovernmentTies: false,
-    },
-    education: [{ university: profile.university, degree: profile.degree }],
+    firstName: profile.firstName,
+    lastName: profile.lastName,
+    email,
+    phone: normalizePhone(profile.phone),
+    zip: profile.zipCode,
+    city: profile.city,
+    state: profile.state,
+    streetAddress: profile.address,
+    resumeUrl,
+    education: [{ school: profile.university, degree: profile.degree }],
+    over18: profile.isOver18,
+    authorizedToWorkInUS: profile.isAuthorizedToWork,
+    needsSponsorship: profile.needsSponsorship,
+    willingToRelocate: profile.canRelocate,
   };
 }

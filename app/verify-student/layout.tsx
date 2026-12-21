@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/seo";
 export const metadata: Metadata = buildPageMetadata({
   title: "Verify student status",
   description:
-    "Verify your student email so we can keep your status on file for member perks. Tracking and Auto Apply are on paid plans.",
+    "Verify your student email so we can keep your status on file for member perks. Unlimited tracking is on paid plans.",
   path: "/verify-student",
   keywords: ["student verification", "internship tools"],
 });

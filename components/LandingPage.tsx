@@ -687,8 +687,8 @@ export function LandingPage() {
                 Simple plans for your internship search
               </h2>
               <p className="mx-auto mt-4 text-base text-slate-500 sm:text-lg">
-                Start with Starter at $4.99/mo. Pro and Premium add unlimited tracking and
-                100 Auto Apply applications.{" "}
+                Start with Starter at $4.99/mo. Pro and Premium add unlimited tracking.
+                Auto Apply is $1 for 10 applications.{" "}
                 <Link href="/pricing" className="font-semibold text-scale-purple hover:underline">
                   Full comparison
                 </Link>

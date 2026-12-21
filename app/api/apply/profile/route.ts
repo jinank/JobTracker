@@ -10,9 +10,11 @@ import {
   splitDisplayName,
   toPublicApplyProfile,
 } from "@/lib/tsenta/profile";
-import { syncTsentaCandidate } from "@/lib/tsenta/syncCandidate";
 
 export const runtime = "nodejs";
+
+const USER_COLUMNS =
+  "name, city, state, country, apply_profile, resume_storage_path, resume_filename";
 
 type UserApplyRow = {
   name: string | null;
@@ -22,42 +24,37 @@ type UserApplyRow = {
   apply_profile: unknown;
   resume_storage_path: string | null;
   resume_filename: string | null;
-  tsenta_candidate_id: string | null;
-  tsenta_profile_id: string | null;
 };
 
-function profilePayload(
-  user: { paid: boolean; hasProSubscription: boolean; email: string },
-  row: UserApplyRow
-) {
+function profilePayload(row: UserApplyRow) {
   const stored = parseStoredApplyProfile(row.apply_profile);
   const names = splitDisplayName(row.name);
-  const profile = stored ?? {
-    ...mergeApplyProfile(null, {
+  const profile =
+    stored ??
+    mergeApplyProfile(null, {
       firstName: names.firstName,
       lastName: names.lastName,
       city: row.city ?? "",
       state: row.state ?? "",
       country: row.country ?? "United States",
-    }),
-  };
+    });
   const hasPdf = Boolean(row.resume_storage_path);
-  const ready =
-    isApplyProfileComplete(profile, hasPdf) &&
-    Boolean(row.tsenta_candidate_id && row.tsenta_profile_id) &&
-    isTsentaConfigured();
+  const configured = isTsentaConfigured();
 
   return {
     profile: toPublicApplyProfile(profile),
     hasPdfResume: hasPdf,
     resumeFilename: row.resume_filename,
-    ready,
-    paid: user.paid,
-    hasProSubscription: user.hasProSubscription,
-    configured: isTsentaConfigured(),
+    ready: isApplyProfileComplete(profile, hasPdf) && configured,
+    configured,
     missingFields: applyProfileMissingFields(profile),
-    configuredMessage: isTsentaConfigured() ? null : tsentaNotConfiguredMessage(),
+    configuredMessage: configured ? null : tsentaNotConfiguredMessage(),
   };
+}
+
+function loadError(message: string) {
+  const hint = message.includes("apply_profile") ? "Auto Apply is not set up yet." : undefined;
+  return NextResponse.json({ error: message, hint }, { status: 500 });
 }
 
 export async function GET() {
@@ -68,20 +65,13 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("users")
-    .select(
-      "name, city, state, country, apply_profile, resume_storage_path, resume_filename, tsenta_candidate_id, tsenta_profile_id"
-    )
+    .select(USER_COLUMNS)
     .eq("id", user.userId)
     .single();
 
-  if (error) {
-    const hint = error.message.includes("apply_profile")
-      ? "Auto-apply is not set up yet."
-      : undefined;
-    return NextResponse.json({ error: error.message, hint }, { status: 500 });
-  }
+  if (error) return loadError(error.message);
 
-  return NextResponse.json(profilePayload(user, data as UserApplyRow));
+  return NextResponse.json(profilePayload(data as UserApplyRow));
 }
 
 export async function POST(request: Request) {
@@ -97,20 +87,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { data: existing, error: loadError } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from("users")
-    .select(
-      "name, city, state, country, apply_profile, resume_storage_path, resume_filename, tsenta_candidate_id, tsenta_profile_id"
-    )
+    .select(USER_COLUMNS)
     .eq("id", user.userId)
     .single();
 
-  if (loadError) {
-    const hint = loadError.message.includes("apply_profile")
-      ? "Auto-apply is not set up yet."
-      : undefined;
-    return NextResponse.json({ error: loadError.message, hint }, { status: 500 });
-  }
+  if (existingError) return loadError(existingError.message);
 
   const row = existing as UserApplyRow;
   const merged = mergeApplyProfile(parseStoredApplyProfile(row.apply_profile), body);
@@ -131,30 +114,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: saveError.message }, { status: 500 });
   }
 
-  let syncError: string | null = null;
-  if (row.resume_storage_path && isTsentaConfigured()) {
-    const synced = await syncTsentaCandidate({
-      userId: user.userId,
-      email: user.email,
-      profile: merged,
-      resumePath: row.resume_storage_path,
-      existingCandidateId: row.tsenta_candidate_id,
-    });
-    if ("error" in synced && synced.error !== "not_configured") {
-      syncError = synced.error;
-    }
-  }
-
-  const { data: refreshed } = await supabase
-    .from("users")
-    .select(
-      "name, city, state, country, apply_profile, resume_storage_path, resume_filename, tsenta_candidate_id, tsenta_profile_id"
-    )
-    .eq("id", user.userId)
-    .single();
-
-  return NextResponse.json({
-    ...profilePayload(user, (refreshed as UserApplyRow) ?? { ...row, apply_profile: merged }),
-    syncError,
-  });
+  return NextResponse.json(profilePayload({ ...row, apply_profile: merged }));
 }

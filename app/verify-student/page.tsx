@@ -140,7 +140,7 @@ export default function VerifyStudentPage() {
             </div>
             <h2 className="text-xl font-bold text-slate-900 mb-2">You&apos;re Verified!</h2>
             <p className="text-slate-500 text-sm mb-6">
-              Your student status is on file. Pick a plan to unlock unlimited tracking and Auto Apply.
+              Your student status is on file. Pick a plan to unlock unlimited tracking.
             </p>
             <Link
               href="/pricing"
@@ -179,7 +179,7 @@ export default function VerifyStudentPage() {
                 Student Verification
               </h2>
               <p className="text-sm text-slate-500">
-                We keep your student status on file for member perks. Unlimited tracking and Auto Apply are on paid plans.
+                We keep your student status on file for member perks. Unlimited tracking is on paid plans.
               </p>
             </div>
 

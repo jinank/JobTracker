@@ -412,7 +412,7 @@ export function Dashboard() {
             <div className="font-semibold">Student verification approved</div>
             <div className="text-xs text-emerald-700/90 mt-1">
               Your student status is on file. A paid plan unlocks unlimited
-              tracking and Auto Apply.
+              tracking.
             </div>
             <div className="mt-3">
               <button
@@ -434,8 +434,8 @@ export function Dashboard() {
                 </p>
                 <p className="mt-1 text-sm text-slate-600">
                   {atLimit
-                    ? `You've used all ${freeLimit} free applications. Starter is $4.99/mo. Pro is $9.99/mo with Auto Apply.`
-                    : `${chainCount} of ${freeLimit} free applications used. Upgrade for unlimited tracking and Auto Apply.`}
+                    ? `You've used all ${freeLimit} free applications. Starter is $4.99/mo. Pro is $9.99/mo.`
+                    : `${chainCount} of ${freeLimit} free applications used. Upgrade for unlimited tracking.`}
                 </p>
               </div>
               <a

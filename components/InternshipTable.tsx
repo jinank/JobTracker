@@ -30,8 +30,11 @@ type InternshipTableProps = {
   autoApply?: boolean;
   applicationsByKey?: Record<string, PublicTsentaApplication>;
   profileReady?: boolean;
-  onApply?: (job: JobListing) => void;
+  credits?: number | null;
+  onApply?: (job: JobListing) => void | Promise<void>;
   onNeedProfile?: () => void;
+  onBuyCredits?: () => void;
+  onAnswer?: (application: PublicTsentaApplication) => void;
 };
 
 export function InternshipTable({
@@ -44,8 +47,11 @@ export function InternshipTable({
   autoApply = false,
   applicationsByKey,
   profileReady = false,
+  credits = null,
   onApply,
   onNeedProfile,
+  onBuyCredits,
+  onAnswer,
 }: InternshipTableProps) {
   if (loading && jobs.length === 0) {
     return (
@@ -152,8 +158,11 @@ export function InternshipTable({
                       applicationsByKey?.[job.id] ?? applicationsByKey?.[job.applyUrl]
                     }
                     profileReady={profileReady}
+                    credits={credits}
                     onApply={onApply}
                     onNeedProfile={onNeedProfile}
+                    onBuyCredits={onBuyCredits}
+                    onAnswer={onAnswer}
                   />
                 </td>
               </tr>

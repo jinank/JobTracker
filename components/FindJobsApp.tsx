@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSession } from "next-auth/react";
 import { SiteNavApp } from "@/components/SiteNav";
 import { AppHeaderActions } from "@/components/AppHeaderActions";
 import { InternshipTable } from "@/components/InternshipTable";
 import { ApplyProfileForm } from "@/components/ApplyProfileForm";
+import { ApplyQuestionsDialog } from "@/components/ApplyQuestionsDialog";
 import { useChains } from "@/hooks/useChains";
 import { useInternships } from "@/hooks/useInternships";
 import { useInternshipPreferences } from "@/hooks/useInternshipPreferences";
@@ -13,6 +14,8 @@ import { useApplyProfile } from "@/hooks/useApplyProfile";
 import { useTsentaApply } from "@/hooks/useTsentaApply";
 import { InternshipMatchPanel } from "@/components/InternshipMatchPanel";
 import type { JobListing } from "@/types/jobListing";
+import type { PublicTsentaApplication } from "@/lib/tsenta/types";
+import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
 import { countUniqueApplications } from "@/lib/uniqueApplications";
 import { ROLE_CATEGORIES, WORK_TYPES } from "@/lib/jobs/constants";
 import type {
@@ -114,10 +117,37 @@ export function FindJobsApp() {
 
   const applyProfile = useApplyProfile();
   const signedIn = Boolean(session?.user?.email);
-  const canAutoApply =
-    signedIn && applyProfile.hasProSubscription && applyProfile.configured;
-  const { byKey: applyByKey, apply: startApply, error: applyError } = useTsentaApply(canAutoApply);
+  const canAutoApply = signedIn && applyProfile.configured;
+  const {
+    byKey: applyByKey,
+    credits,
+    apply: startApply,
+    answer: sendAnswers,
+    buyCredits,
+    buying,
+    confirmPurchase,
+    error: applyError,
+  } = useTsentaApply(canAutoApply);
   const applyProfileRef = useRef<HTMLDivElement>(null);
+  const [answeringKey, setAnsweringKey] = useState<string | null>(null);
+  const [creditNotice, setCreditNotice] = useState<string | null>(null);
+  const answering = answeringKey ? applyByKey[answeringKey] : undefined;
+
+  // Back from checkout: confirm the payment, then drop the session id from the address bar.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const sessionId = url.searchParams.get("credits_session");
+    if (!sessionId) return;
+    url.searchParams.delete("credits_session");
+    window.history.replaceState(null, "", url.toString());
+    void confirmPurchase(sessionId).then((paid) => {
+      setCreditNotice(
+        paid
+          ? `${AUTO_APPLY_PACK_CREDITS} Auto Apply credits added.`
+          : "We couldn't confirm that payment yet. Your credits appear here once it clears."
+      );
+    });
+  }, [confirmPurchase]);
 
   const filters = useMemo(
     () => ({
@@ -168,9 +198,16 @@ export function FindJobsApp() {
       if ("needsProfile" in result && result.needsProfile) {
         focusApplyProfile();
       }
+      if ("needsCredits" in result && result.needsCredits) {
+        void buyCredits();
+      }
     },
-    [startApply, focusApplyProfile]
+    [startApply, focusApplyProfile, buyCredits]
   );
+
+  const handleAnswer = useCallback((application: PublicTsentaApplication) => {
+    setAnsweringKey(application.applyUrl);
+  }, []);
 
   const matchPanel = (
     <InternshipMatchPanel
@@ -193,7 +230,9 @@ export function FindJobsApp() {
         hasPdfResume={applyProfile.hasPdfResume}
         resumeFilename={applyProfile.resumeFilename}
         ready={applyProfile.ready}
-        paid={applyProfile.paid}
+        credits={credits}
+        buying={buying}
+        onBuyCredits={buyCredits}
         configured={applyProfile.configured}
         configuredMessage={applyProfile.configuredMessage}
         loading={applyProfile.loading}
@@ -446,7 +485,12 @@ export function FindJobsApp() {
               )}
               {applyError && (
                 <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  {applyError} You can still apply on the company site from the Apply link.
+                  {applyError} You can still apply on the company site.
+                </div>
+              )}
+              {creditNotice && (
+                <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                  {creditNotice}
                 </div>
               )}
 
@@ -482,8 +526,11 @@ export function FindJobsApp() {
                     autoApply={canAutoApply}
                     applicationsByKey={applyByKey}
                     profileReady={applyProfile.ready}
+                    credits={credits}
                     onApply={handleAutoApply}
                     onNeedProfile={focusApplyProfile}
+                    onBuyCredits={buyCredits}
+                    onAnswer={handleAnswer}
                     emptyMessage={
                       matchPrefs.matchEnabled
                         ? "No internships match these filters. Try turning off “Show only relevant internships” or broaden your role picks."
@@ -555,6 +602,14 @@ export function FindJobsApp() {
           </div>
         </div>
       </main>
+
+      {answering && answering.status === "needs_answers" ? (
+        <ApplyQuestionsDialog
+          application={answering}
+          onSubmit={(answers) => sendAnswers(answering.id, answers)}
+          onClose={() => setAnsweringKey(null)}
+        />
+      ) : null}
     </div>
   );
 }

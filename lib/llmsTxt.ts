@@ -23,7 +23,7 @@ export function buildLlmsTxt(): string {
     `- [Student Resources](${line("/resources")}): Member perks and curated student discounts.`,
     "",
     "## Pricing & account",
-    `- [Pricing](${line("/pricing")}): Starter $4.99/mo, Pro $9.99/mo with 100 Auto Apply applications, Premium $49 lifetime.`,
+    `- [Pricing](${line("/pricing")}): Starter $4.99/mo, Pro $9.99/mo, Premium $49 lifetime. Auto Apply credits: $1 for 10 applications.`,
     `- [Sign in](${line("/login")}): Create an account with email or Google.`,
     `- [Verify student status](${line("/verify-student")}): Keep student status on file for member perks.`,
     "",

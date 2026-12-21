@@ -1,220 +1,185 @@
 import {
-  getTsentaApiBase,
-  getTsentaApiKey,
-  tsentaNotConfiguredMessage,
-} from "@/lib/tsenta/config";
-import type { ApplyProfile } from "@/lib/tsenta/profile";
-import { toTsentaProfilePayload } from "@/lib/tsenta/profile";
-import type { TsentaApplicationStatus } from "@/lib/tsenta/types";
+  APIConnectionError,
+  APIError,
+  Tsenta,
+  TsentaError,
+  type Answer,
+  type ApplicationEvent,
+  type ApplicationStatus,
+  type Candidate,
+} from "@tsenta/sdk";
+import { getTsentaPartnerKey, tsentaNotConfiguredMessage } from "@/lib/tsenta/config";
+import type { ApplyQuestion, TsentaApplicationStatus } from "@/lib/tsenta/types";
 
 export type { TsentaApplicationStatus } from "@/lib/tsenta/types";
 export { isInFlightStatus, isTerminalStatus } from "@/lib/tsenta/types";
 
-export type TsentaApplication = {
+/** The current state of an application, in this app's own shape. */
+export type RemoteApplication = {
   id: string;
-  candidate_id?: string;
-  candidate_name?: string;
-  candidate_email?: string;
-  profile_id?: string;
-  ats: string | null;
-  url?: string;
   status: TsentaApplicationStatus;
-  failure_reason: string | null;
-  price_usd: number | null;
-  created_at?: string;
-  updated_at?: string;
-};
-
-export type TsentaCandidate = {
-  id: string;
-  profile_id: string;
-  email?: string;
-  full_name?: string;
-  email_mode?: string;
+  ats: string | null;
+  failureCode: string | null;
+  failureMessage: string | null;
+  questions: ApplyQuestion[];
 };
 
 export class TsentaApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly missingFields: string[];
 
-  constructor(message: string, status: number, code: string) {
+  constructor(message: string, status: number, code: string, missingFields: string[] = []) {
     super(message);
     this.name = "TsentaApiError";
     this.status = status;
     this.code = code;
+    this.missingFields = missingFields;
   }
 }
 
-function requireKey(): string {
-  const key = getTsentaApiKey();
+let cached: { key: string; client: Tsenta } | null = null;
+
+function getClient(): Tsenta {
+  const key = getTsentaPartnerKey();
   if (!key) {
     throw new TsentaApiError(tsentaNotConfiguredMessage(), 503, "not_configured");
   }
-  return key;
+  if (cached?.key !== key) {
+    cached = { key, client: new Tsenta({ apiKey: key, timeout: 20_000 }) };
+  }
+  return cached.client;
 }
 
-function readError(payload: unknown, fallback: string): { message: string; code: string } {
-  if (payload && typeof payload === "object" && "error" in payload) {
-    const err = (payload as { error?: unknown }).error;
-    if (typeof err === "string") return { message: err, code: "invalid_request" };
-    if (err && typeof err === "object") {
-      const obj = err as { message?: unknown; code?: unknown };
-      return {
-        message: typeof obj.message === "string" ? obj.message : fallback,
-        code: typeof obj.code === "string" ? obj.code : "invalid_request",
-      };
-    }
-  }
-  return { message: fallback, code: "invalid_request" };
+/** Students never see the provider's name. */
+function scrub(message: string): string {
+  return message.replace(/tsenta/gi, "Auto Apply");
 }
 
-async function tsentaFetch<T>(
-  path: string,
-  init: RequestInit & { method?: string } = {}
-): Promise<T> {
-  const key = requireKey();
-  const res = await fetch(`${getTsentaApiBase()}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
-    cache: "no-store",
-  });
-
-  const text = await res.text();
-  let json: unknown = null;
-  if (text) {
-    try {
-      json = JSON.parse(text) as unknown;
-    } catch {
-      json = { error: { message: text } };
-    }
-  }
-
-  if (!res.ok) {
-    const { message, code } = readError(json, `Auto-apply request failed (${res.status})`);
-    throw new TsentaApiError(
-      message.replace(/tsenta/gi, "auto-apply"),
-      res.status,
-      code
+function toApiError(err: unknown): TsentaApiError {
+  if (err instanceof TsentaApiError) return err;
+  if (err instanceof APIError) {
+    return new TsentaApiError(
+      scrub(err.message),
+      err.status,
+      err.code ?? "invalid_request",
+      err.missingFields ?? []
     );
   }
-
-  return json as T;
-}
-
-export async function detectAts(url: string): Promise<{ ats: string | null }> {
-  const data = await tsentaFetch<{ ats?: string | null } | { system?: string | null }>(
-    "/detect",
-    {
-      method: "POST",
-      body: JSON.stringify({ url }),
-    }
-  );
-  const ats =
-    (data && typeof data === "object" && "ats" in data ? data.ats : null) ??
-    (data && typeof data === "object" && "system" in data ? data.system : null) ??
-    null;
-  return { ats: typeof ats === "string" && ats.trim() ? ats.trim() : null };
-}
-
-function candidateBody(
-  profile: ApplyProfile,
-  email: string,
-  resumeUrl: string,
-  emailMode?: string
-) {
-  const body: Record<string, unknown> = {
-    profile: toTsentaProfilePayload(profile, email),
-    resume_url: resumeUrl,
-    email_mode: emailMode ?? "own",
-  };
-  if (profile.workdayPassword) {
-    body.workday_password = profile.workdayPassword;
+  if (err instanceof APIConnectionError) {
+    return new TsentaApiError("Auto Apply did not respond. Try again.", 503, "no_response");
   }
-  return body;
+  if (err instanceof TsentaError) {
+    return new TsentaApiError(scrub(err.message), 500, "client_error");
+  }
+  return new TsentaApiError("Auto Apply request failed.", 500, "unknown");
 }
 
-export async function createCandidate(
-  profile: ApplyProfile,
-  email: string,
-  resumeUrl: string
-): Promise<TsentaCandidate> {
-  const modes = ["own", "candidate", "unmanaged"] as const;
-  let lastError: TsentaApiError | null = null;
-
-  for (const mode of modes) {
-    try {
-      return await tsentaFetch<TsentaCandidate>("/candidates", {
-        method: "POST",
-        body: JSON.stringify(candidateBody(profile, email, resumeUrl, mode)),
-      });
-    } catch (err) {
-      if (
-        err instanceof TsentaApiError &&
-        err.status === 422 &&
-        /email_mode/i.test(err.message)
-      ) {
-        lastError = err;
-        continue;
-      }
-      throw err;
-    }
-  }
-
+async function call<T>(run: (client: Tsenta) => Promise<T>): Promise<T> {
   try {
-    const body = candidateBody(profile, email, resumeUrl);
-    delete body.email_mode;
-    return await tsentaFetch<TsentaCandidate>("/candidates", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
+    return await run(getClient());
   } catch (err) {
-    throw lastError ?? err;
+    throw toApiError(err);
   }
 }
 
-export async function createProfile(
-  candidateId: string,
-  profile: ApplyProfile,
-  email: string,
-  resumeUrl: string
-): Promise<{ id: string }> {
-  const body: Record<string, unknown> = {
-    candidate_id: candidateId,
-    profile: toTsentaProfilePayload(profile, email),
-    resume_url: resumeUrl,
+const STATUS_MAP: Record<ApplicationStatus, TsentaApplicationStatus> = {
+  QUEUED: "queued",
+  SUBMITTING: "running",
+  NEEDS_ANSWERS: "needs_answers",
+  NEEDS_REVIEW: "needs_review",
+  SUBMITTED: "submitted",
+  FAILED: "failed",
+};
+
+export function mapRemoteStatus(status: string): TsentaApplicationStatus {
+  return STATUS_MAP[status as ApplicationStatus] ?? "running";
+}
+
+function toQuestions(event: ApplicationEvent): ApplyQuestion[] {
+  if (event.status !== "NEEDS_ANSWERS") return [];
+  return (event.questions ?? []).map((q) => ({
+    questionId: q.questionId,
+    label: q.label,
+    kind: q.kind ?? "text",
+    section: q.section ?? null,
+    choices:
+      q.choices ??
+      (q.options ?? []).map((value) => ({ label: value, value })),
+  }));
+}
+
+export function toRemoteApplication(event: ApplicationEvent): RemoteApplication {
+  // `failure` is newer than the SDK's types; read it when the API sends it.
+  const failure = (event as { failure?: { reason?: unknown; message?: unknown } | null }).failure;
+  const failed = event.status === "FAILED";
+  const failureCode = failed
+    ? (typeof failure?.reason === "string" ? failure.reason : null) ??
+      event.failureReason ??
+      "submission_failed"
+    : null;
+  const failureMessage = failed
+    ? typeof failure?.message === "string"
+      ? scrub(failure.message)
+      : "The application did not go through."
+    : null;
+
+  return {
+    id: event.applicationId,
+    status: mapRemoteStatus(event.status),
+    ats: event.ats ?? null,
+    failureCode,
+    failureMessage,
+    questions: toQuestions(event),
   };
-  if (profile.workdayPassword) {
-    body.workday_password = profile.workdayPassword;
-  }
-  const data = await tsentaFetch<{ id?: string; profile_id?: string }>("/profiles", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-  const id = data.id ?? data.profile_id;
-  if (!id) {
-    throw new TsentaApiError("Could not create your apply profile.", 502, "invalid_request");
-  }
-  return { id };
 }
 
-export async function createApplication(
-  profileId: string,
-  url: string
-): Promise<TsentaApplication> {
-  return tsentaFetch<TsentaApplication>("/applications", {
-    method: "POST",
-    body: JSON.stringify({
-      profile_id: profileId,
-      url,
-      review_before_submit: false,
-    }),
-  });
+export async function createApplication(input: {
+  externalUserId: string;
+  jobUrl: string;
+  candidate: Candidate;
+  /** One UUID per attempt; a retry of the same attempt reuses it. */
+  idempotencyKey: string;
+}): Promise<{ id: string; status: TsentaApplicationStatus; ats: string | null }> {
+  const accepted = await call((client) =>
+    client.applications.create(
+      {
+        externalUserId: input.externalUserId,
+        jobUrl: input.jobUrl,
+        candidate: input.candidate,
+        reviewBeforeSubmit: false,
+      },
+      { idempotencyKey: input.idempotencyKey }
+    )
+  );
+  return {
+    id: accepted.applicationId,
+    status: mapRemoteStatus(accepted.status),
+    ats: accepted.ats ?? null,
+  };
 }
 
-export async function getApplication(id: string): Promise<TsentaApplication> {
-  return tsentaFetch<TsentaApplication>(`/applications/${encodeURIComponent(id)}`);
+export async function getApplication(
+  id: string,
+  externalUserId: string
+): Promise<RemoteApplication> {
+  const event = await call((client) =>
+    client.applications.get(id, { member: externalUserId })
+  );
+  return toRemoteApplication(event);
+}
+
+export async function answerApplication(
+  id: string,
+  externalUserId: string,
+  answers: { questionId: string; value: string | string[] }[]
+): Promise<void> {
+  await call((client) =>
+    client.applications.answer(
+      id,
+      // The API takes a list for "select all that apply"; the SDK's type is narrower.
+      { answers: answers as unknown as Answer[] },
+      { member: externalUserId }
+    )
+  );
 }

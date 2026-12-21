@@ -44,15 +44,21 @@ export function FindJobListCard({
   autoApply = false,
   application,
   profileReady = false,
+  credits = null,
   onApply,
   onNeedProfile,
+  onBuyCredits,
+  onAnswer,
 }: {
   job: JobListing;
   autoApply?: boolean;
   application?: PublicTsentaApplication;
   profileReady?: boolean;
-  onApply?: (job: JobListing) => void;
+  credits?: number | null;
+  onApply?: (job: JobListing) => void | Promise<void>;
   onNeedProfile?: () => void;
+  onBuyCredits?: () => void;
+  onAnswer?: (application: PublicTsentaApplication) => void;
 }) {
   return (
     <article className="group flex items-center gap-3 sm:gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-card transition-all duration-200 hover:border-blue-200/80 hover:shadow-card-hover">
@@ -102,8 +108,11 @@ export function FindJobListCard({
           autoApply={autoApply}
           application={application}
           profileReady={profileReady}
+          credits={credits}
           onApply={onApply}
           onNeedProfile={onNeedProfile}
+          onBuyCredits={onBuyCredits}
+          onAnswer={onAnswer}
         />
       </div>
     </article>

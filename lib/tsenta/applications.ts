@@ -1,8 +1,10 @@
 import { supabase } from "@/lib/supabase";
 import { applicationDedupeKey } from "@/lib/uniqueApplications";
-import { getApplication, type TsentaApplication } from "@/lib/tsenta/client";
+import { refundAutoApplyCredit } from "@/lib/autoApplyCredits";
+import { getApplication, type RemoteApplication } from "@/lib/tsenta/client";
 import {
   isTerminalStatus,
+  type ApplyQuestion,
   type PublicTsentaApplication,
 } from "@/lib/tsenta/types";
 
@@ -21,6 +23,9 @@ export type TsentaApplicationRow = {
   failure_reason: string | null;
   price_usd: number | null;
   chain_id: string | null;
+  /** Idempotency key of the current attempt, and the ref its credit was spent under. */
+  attempt_id: string | null;
+  questions: ApplyQuestion[] | null;
   created_at: string;
   updated_at: string;
 };
@@ -36,6 +41,7 @@ export function toPublicApplication(row: TsentaApplicationRow): PublicTsentaAppl
     status: row.status,
     failureReason: row.failure_reason,
     chainId: row.chain_id,
+    questions: row.status === "needs_answers" ? row.questions ?? [] : [],
   };
 }
 
@@ -151,50 +157,33 @@ export async function findApplicationByTsentaId(
   return (data as TsentaApplicationRow | null) ?? null;
 }
 
-function mapRemoteStatus(remote: TsentaApplication): {
-  status: string;
-  failure_reason: string | null;
-  ats: string | null;
-  price_usd: number | null;
-} {
-  return {
-    status: remote.status,
-    failure_reason: remote.failure_reason,
-    ats: remote.ats ?? null,
-    price_usd: remote.price_usd ?? null,
-  };
-}
-
 export async function syncApplicationFromTsenta(
   row: TsentaApplicationRow
 ): Promise<TsentaApplicationRow> {
   if (!row.tsenta_application_id || isTerminalStatus(row.status)) {
     return row;
   }
-
-  const remote = await getApplication(row.tsenta_application_id);
-  const patch = mapRemoteStatus(remote);
-  const updated = await updateApplicationRow(row.id, patch);
-  const next = updated ?? { ...row, ...patch };
-
-  if (next.status === "submitted") {
-    return recordSubmittedApplication(next);
-  }
-  return next;
+  const remote = await getApplication(row.tsenta_application_id, row.user_id);
+  return applyRemoteStatus(row, remote);
 }
 
+/** Saves the latest remote state. A failed attempt gets its credit back, once. */
 export async function applyRemoteStatus(
   row: TsentaApplicationRow,
-  remote: Pick<TsentaApplication, "status" | "failure_reason" | "ats" | "price_usd">
+  remote: Pick<RemoteApplication, "status" | "ats" | "failureMessage" | "questions">
 ): Promise<TsentaApplicationRow> {
   const patch = {
     status: remote.status,
-    failure_reason: remote.failure_reason ?? null,
+    failure_reason: remote.failureMessage,
     ats: remote.ats ?? row.ats,
-    price_usd: remote.price_usd ?? row.price_usd,
+    questions: remote.questions.length > 0 ? remote.questions : null,
   };
   const updated = await updateApplicationRow(row.id, patch);
   const next = updated ?? { ...row, ...patch };
+
+  if (next.status === "failed" && next.attempt_id) {
+    await refundAutoApplyCredit(next.user_id, next.attempt_id);
+  }
   if (next.status === "submitted") {
     return recordSubmittedApplication(next);
   }

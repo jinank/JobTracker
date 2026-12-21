@@ -1,0 +1,53 @@
+import { supabase } from "@/lib/supabase";
+type AdjustReason = "purchase" | "spend" | "refund";
+
+/** New balance, or a negative code: -1 not enough, -2 already recorded, -3 no such user. */
+async function adjust(
+  userId: string,
+  delta: number,
+  reason: AdjustReason,
+  ref: string
+): Promise<number> {
+  const { data, error } = await supabase.rpc("auto_apply_adjust_credits", {
+    p_user_id: userId,
+    p_delta: delta,
+    p_reason: reason,
+    p_ref: ref,
+  });
+  if (error) throw new Error(error.message);
+  return Number(data);
+}
+
+export async function getAutoApplyCredits(userId: string): Promise<number> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("auto_apply_credits")
+    .eq("id", userId)
+    .single();
+  if (error) throw new Error(error.message);
+  return Number(data?.auto_apply_credits ?? 0);
+}
+
+/** Takes one credit for an apply attempt. False when the balance is empty. */
+export async function spendAutoApplyCredit(userId: string, attemptId: string): Promise<boolean> {
+  const result = await adjust(userId, -1, "spend", attemptId);
+  if (result === -3) throw new Error("User not found.");
+  // -2: this attempt already paid, so it may proceed.
+  return result !== -1;
+}
+
+/** Gives the attempt's credit back. Safe to call more than once. */
+export async function refundAutoApplyCredit(userId: string, attemptId: string): Promise<void> {
+  await adjust(userId, 1, "refund", attemptId);
+}
+
+/** Adds a paid pack once per checkout session. True when this call added it. */
+export async function grantAutoApplyPurchase(
+  userId: string,
+  checkoutSessionId: string,
+  credits: number
+): Promise<boolean> {
+  const result = await adjust(userId, credits, "purchase", checkoutSessionId);
+  if (result === -3) throw new Error("User not found.");
+  return result >= 0;
+}

@@ -8,9 +8,6 @@ import {
   rowToInternshipPreferences,
 } from "@/lib/internshipPreferences";
 import { deleteResumePdf, uploadResumePdf } from "@/lib/tsenta/resumeStorage";
-import { parseStoredApplyProfile } from "@/lib/tsenta/profile";
-import { syncTsentaCandidate } from "@/lib/tsenta/syncCandidate";
-import { isTsentaConfigured } from "@/lib/tsenta/config";
 
 export const runtime = "nodejs";
 
@@ -58,9 +55,7 @@ export async function POST(request: Request) {
 
   const { data: existing } = await supabase
     .from("users")
-    .select(
-      "preferred_internship_roles, resume_storage_path, apply_profile, tsenta_candidate_id"
-    )
+    .select("preferred_internship_roles, resume_storage_path")
     .eq("id", user.userId)
     .single();
 
@@ -114,20 +109,6 @@ export async function POST(request: Request) {
   }
 
   const prefs = rowToInternshipPreferences(data ?? {});
-
-  const applyProfile = parseStoredApplyProfile(existing?.apply_profile);
-  if (resumeStoragePath && applyProfile && isTsentaConfigured()) {
-    await syncTsentaCandidate({
-      userId: user.userId,
-      email: user.email,
-      profile: applyProfile,
-      resumePath: resumeStoragePath,
-      existingCandidateId:
-        typeof existing?.tsenta_candidate_id === "string"
-          ? existing.tsenta_candidate_id
-          : null,
-    });
-  }
 
   return NextResponse.json({
     ...prefs,

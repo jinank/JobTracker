@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { supabase } from "@/lib/supabase";
+import { fulfillAutoApplyCheckout, isAutoApplyCheckout } from "@/lib/autoApplyCheckout";
 import type Stripe from "stripe";
 
 async function updateSubscriptionStatus(
@@ -62,6 +63,12 @@ export async function POST(request: Request) {
     case "checkout.session.completed": {
       const session = event.data.object as Stripe.Checkout.Session;
       const userId = session.metadata?.userId;
+
+      if (isAutoApplyCheckout(session)) {
+        await fulfillAutoApplyCheckout(session);
+        break;
+      }
+
       const isSubscription =
         session.mode === "subscription" || !!session.subscription;
 

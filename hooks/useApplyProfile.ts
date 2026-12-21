@@ -8,8 +8,6 @@ export type ApplyProfileState = {
   hasPdfResume: boolean;
   resumeFilename: string | null;
   ready: boolean;
-  paid: boolean;
-  hasProSubscription: boolean;
   configured: boolean;
   missingFields: string[];
   configuredMessage: string | null;
@@ -20,12 +18,23 @@ const EMPTY: ApplyProfileState = {
   hasPdfResume: false,
   resumeFilename: null,
   ready: false,
-  paid: false,
-  hasProSubscription: false,
   configured: false,
   missingFields: [],
   configuredMessage: null,
 };
+
+function toState(data: Record<string, unknown>): ApplyProfileState {
+  return {
+    profile: (data.profile as ApplyProfilePublic | undefined) ?? null,
+    hasPdfResume: data.hasPdfResume === true,
+    resumeFilename: typeof data.resumeFilename === "string" ? data.resumeFilename : null,
+    ready: data.ready === true,
+    configured: data.configured === true,
+    missingFields: Array.isArray(data.missingFields) ? (data.missingFields as string[]) : [],
+    configuredMessage:
+      typeof data.configuredMessage === "string" ? data.configuredMessage : null,
+  };
+}
 
 export function useApplyProfile() {
   const [state, setState] = useState<ApplyProfileState>(EMPTY);
@@ -45,17 +54,7 @@ export function useApplyProfile() {
         setError(typeof data.error === "string" ? data.error : "Failed to load apply profile");
         return;
       }
-      setState({
-        profile: data.profile ?? null,
-        hasPdfResume: data.hasPdfResume === true,
-        resumeFilename: data.resumeFilename ?? null,
-        ready: data.ready === true,
-        paid: data.paid === true,
-        hasProSubscription: data.hasProSubscription === true,
-        configured: data.configured === true,
-        missingFields: Array.isArray(data.missingFields) ? data.missingFields : [],
-        configuredMessage: data.configuredMessage ?? null,
-      });
+      setState(toState(data));
       setError(null);
     } catch {
       setError("Failed to load apply profile");
@@ -82,20 +81,7 @@ export function useApplyProfile() {
         setError(typeof data.error === "string" ? data.error : "Failed to save apply profile");
         return false;
       }
-      setState({
-        profile: data.profile ?? null,
-        hasPdfResume: data.hasPdfResume === true,
-        resumeFilename: data.resumeFilename ?? null,
-        ready: data.ready === true,
-        paid: data.paid === true,
-        hasProSubscription: data.hasProSubscription === true,
-        configured: data.configured === true,
-        missingFields: Array.isArray(data.missingFields) ? data.missingFields : [],
-        configuredMessage: data.configuredMessage ?? null,
-      });
-      if (typeof data.syncError === "string" && data.syncError) {
-        setError(data.syncError);
-      }
+      setState(toState(data));
       return true;
     } catch {
       setError("Failed to save apply profile");

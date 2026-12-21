@@ -1,20 +1,16 @@
-const TSENTA_API_BASE = "https://api.autojobs.me/v1";
-
 export const TSENTA_DAILY_APPLY_CAP = 25;
 export const TSENTA_RESUME_BUCKET = "resumes";
-export const TSENTA_SIGNED_URL_SECONDS = 60 * 60 * 24 * 7;
+/** The resume link is fetched once, right when an application starts. */
+export const TSENTA_SIGNED_URL_SECONDS = 60 * 15;
 
-export function getTsentaApiBase(): string {
-  return TSENTA_API_BASE;
-}
-
-export function getTsentaApiKey(): string | null {
-  const key = process.env.TSENTA_API_KEY?.trim();
+/** Server-only partner key. `sk_test_` keys run in the sandbox, any other key is live. */
+export function getTsentaPartnerKey(): string | null {
+  const key = process.env.TSENTA_PARTNER_KEY?.trim();
   return key || null;
 }
 
 export function isTsentaConfigured(): boolean {
-  return Boolean(getTsentaApiKey());
+  return Boolean(getTsentaPartnerKey());
 }
 
 export function getTsentaWebhookSecret(): string | null {

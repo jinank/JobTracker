@@ -44,8 +44,6 @@ export const PRICING_PLANS: PricingPlan[] = [
     features: [
       UNLIMITED_TRACKING,
       ...SHARED_FEATURES,
-      "Auto Apply from the internship board",
-      "100 Auto Apply applications",
       "Cancel anytime",
       "100% refund guaranteed if you don't like it",
     ],
@@ -59,12 +57,10 @@ export const PRICING_PLANS: PricingPlan[] = [
     name: "Premium",
     price: "$49",
     cadence: "lifetime",
-    note: "100 Auto Apply applications + portfolio website",
+    note: "Lifetime access + portfolio website",
     features: [
       UNLIMITED_TRACKING,
       ...SHARED_FEATURES,
-      "Auto Apply from the internship board",
-      "100 Auto Apply applications",
       "Free portfolio website",
       "AI mock interviews & mentor search",
     ],

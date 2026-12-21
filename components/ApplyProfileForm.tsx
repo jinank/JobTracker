@@ -3,13 +3,17 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { ApplyProfilePublic } from "@/lib/tsenta/profile";
 import { US_STATES } from "@/lib/userLocation";
+import { AUTO_APPLY_PACK_LABEL } from "@/lib/autoApplyPack";
 
 type Props = {
   profile: ApplyProfilePublic | null;
   hasPdfResume: boolean;
   resumeFilename: string | null;
   ready: boolean;
-  paid?: boolean;
+  /** Auto Apply credits left, or null while loading. */
+  credits: number | null;
+  buying: boolean;
+  onBuyCredits: () => void;
   configured: boolean;
   configuredMessage: string | null;
   loading: boolean;
@@ -41,7 +45,9 @@ export function ApplyProfileForm({
   hasPdfResume,
   resumeFilename,
   ready,
-  paid = true,
+  credits,
+  buying,
+  onBuyCredits,
   configured,
   configuredMessage,
   loading,
@@ -50,7 +56,6 @@ export function ApplyProfileForm({
   onSave,
 }: Props) {
   const [form, setForm] = useState<ApplyProfilePublic | null>(profile);
-  const [workdayPassword, setWorkdayPassword] = useState("");
   const [savedNote, setSavedNote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -73,12 +78,8 @@ export function ApplyProfileForm({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSavedNote(null);
-    const payload: Record<string, unknown> = { ...form };
-    delete payload.hasWorkdayPassword;
-    if (workdayPassword.trim()) payload.workdayPassword = workdayPassword.trim();
-    const ok = await onSave(payload);
+    const ok = await onSave({ ...form });
     if (ok) {
-      setWorkdayPassword("");
       setSavedNote("Apply profile saved.");
     }
   }
@@ -91,12 +92,28 @@ export function ApplyProfileForm({
     >
       <h2 className="text-sm font-bold text-slate-900">Auto Apply</h2>
       <p className="mt-1 text-xs text-slate-600">
-        Auto Apply submits on the company career page using your profile. Recruiter replies still go to your email.
+        One click submits your application on the company career page, using this profile and
+        your resume. Each application uses 1 credit, returned if it doesn&apos;t go through.
       </p>
+
+      <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-violet-100 bg-violet-50/80 px-2.5 py-2">
+        <p className="text-xs text-violet-900">
+          <span className="font-bold">{credits ?? "…"}</span>{" "}
+          {credits === 1 ? "credit" : "credits"} left
+        </p>
+        <button
+          type="button"
+          onClick={onBuyCredits}
+          disabled={buying || !configured}
+          className="rounded-lg bg-scale-purple px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-scale-purple-dark disabled:opacity-60"
+        >
+          {buying ? "Opening checkout…" : AUTO_APPLY_PACK_LABEL}
+        </button>
+      </div>
 
       {ready ? (
         <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
-          Ready. Apply on a listing to submit immediately.
+          Ready. Click Auto Apply on a listing to submit it.
         </p>
       ) : (
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
@@ -121,11 +138,6 @@ export function ApplyProfileForm({
       {savedNote ? (
         <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
           {savedNote}
-        </p>
-      ) : null}
-      {!paid ? (
-        <p className="mt-3 text-xs text-slate-500">
-          Auto Apply is included with Pro and Premium. You can still save this profile.
         </p>
       ) : null}
       {!configured && configuredMessage ? (
@@ -264,25 +276,6 @@ export function ApplyProfileForm({
           </label>
         ))}
       </fieldset>
-
-      <div className="mt-3">
-        <Field
-          label={
-            form.hasWorkdayPassword
-              ? "Workday password (saved - leave blank to keep)"
-              : "Workday password (optional)"
-          }
-        >
-          <input
-            type="password"
-            className={inputClass}
-            value={workdayPassword}
-            onChange={(e) => setWorkdayPassword(e.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-          />
-        </Field>
-      </div>
 
       <button
         type="submit"

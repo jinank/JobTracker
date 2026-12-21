@@ -8,12 +8,15 @@ import {
 } from "@/lib/tsenta/config";
 import {
   createApplication,
-  detectAts,
   isInFlightStatus,
   TsentaApiError,
 } from "@/lib/tsenta/client";
 import {
-  applyRemoteStatus,
+  getAutoApplyCredits,
+  refundAutoApplyCredit,
+  spendAutoApplyCredit,
+} from "@/lib/autoApplyCredits";
+import {
   countTodayApplies,
   findApplicationByUrl,
   listUserApplications,
@@ -23,9 +26,10 @@ import {
 import {
   isApplyProfileComplete,
   parseStoredApplyProfile,
+  toCandidatePayload,
 } from "@/lib/tsenta/profile";
+import { createResumeSignedUrl } from "@/lib/tsenta/resumeStorage";
 import { isClearlyUnsupportedApplyUrl } from "@/lib/tsenta/unsupportedUrl";
-import { syncTsentaCandidate } from "@/lib/tsenta/syncCandidate";
 
 export const runtime = "nodejs";
 
@@ -39,28 +43,39 @@ export async function GET() {
     const rows = await listUserApplications(user.userId);
     return NextResponse.json({
       applications: rows.map(toPublicApplication),
-      paid: user.paid,
+      credits: await getAutoApplyCredits(user.userId),
       configured: isTsentaConfigured(),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to load applications";
-    const hint = message.includes("tsenta_applications")
-      ? "Auto-apply is not set up yet."
-      : undefined;
+    const hint =
+      message.includes("tsenta_applications") || message.includes("auto_apply_credits")
+        ? "Auto Apply is not set up yet."
+        : undefined;
     return NextResponse.json({ error: message, hint }, { status: 500 });
   }
 }
+
+/** The posting can't be applied to through Auto Apply; the student applies on the company site. */
+const UNSUPPORTED_CODES = new Set([
+  "invalid_job_url",
+  "unsupported_ats",
+  "unsupported_listing",
+  "restricted_job",
+  "blocked_employer",
+  "job_board_link",
+  "assessment_required",
+  "sign_in_required",
+  "site_paused",
+  "unknown_sandbox_job",
+]);
+
+const PROFILE_CODES = new Set(["missing_fields", "invalid_candidate", "invalid_resume"]);
 
 export async function POST(request: Request) {
   const user = await getAppUser();
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
-  if (!user.hasProSubscription) {
-    return NextResponse.json(
-      { error: "Auto Apply is included with Pro and Premium." },
-      { status: 403 }
-    );
   }
   if (!isTsentaConfigured()) {
     return NextResponse.json(
@@ -102,7 +117,7 @@ export async function POST(request: Request) {
   if (isClearlyUnsupportedApplyUrl(applyUrl)) {
     return NextResponse.json(
       {
-        error: "This posting is not on a supported application system.",
+        error: "Auto Apply can't submit this posting. Apply on the company site instead.",
         unsupported: true,
         applyUrl,
       },
@@ -121,16 +136,14 @@ export async function POST(request: Request) {
   const usedToday = await countTodayApplies(user.userId);
   if (usedToday >= TSENTA_DAILY_APPLY_CAP) {
     return NextResponse.json(
-      { error: `Daily auto-apply limit reached (${TSENTA_DAILY_APPLY_CAP}).` },
+      { error: `Daily Auto Apply limit reached (${TSENTA_DAILY_APPLY_CAP}).` },
       { status: 429 }
     );
   }
 
   const { data: userRow, error: userError } = await supabase
     .from("users")
-    .select(
-      "apply_profile, resume_storage_path, tsenta_candidate_id, tsenta_profile_id"
-    )
+    .select("apply_profile, resume_storage_path")
     .eq("id", user.userId)
     .single();
 
@@ -146,116 +159,113 @@ export async function POST(request: Request) {
     );
   }
 
-  let profileId = userRow.tsenta_profile_id as string | null;
-  if (!profileId || !userRow.tsenta_candidate_id) {
-    const synced = await syncTsentaCandidate({
-      userId: user.userId,
-      email: user.email,
-      profile,
-      resumePath: userRow.resume_storage_path,
-      existingCandidateId: userRow.tsenta_candidate_id,
-    });
-    if ("error" in synced) {
-      return NextResponse.json({ error: synced.error }, { status: 400 });
-    }
-    profileId = synced.profileId;
-  }
-
-  let ats: string | null = null;
-  try {
-    const detected = await detectAts(applyUrl);
-    ats = detected.ats;
-  } catch (err) {
-    if (err instanceof TsentaApiError && err.code === "unsupported_site") {
-      return NextResponse.json(
-        { error: err.message, unsupported: true, applyUrl },
-        { status: 422 }
-      );
-    }
-  }
-
-  if (!ats) {
+  const resumeUrl = await createResumeSignedUrl(userRow.resume_storage_path);
+  if (!resumeUrl) {
     return NextResponse.json(
-      {
-        error: "This posting is not on a supported application system.",
-        unsupported: true,
-        applyUrl,
-      },
-      { status: 422 }
-    );
-  }
-
-  if (ats === "workday" && !profile.workdayPassword) {
-    return NextResponse.json(
-      {
-        error: "Add a Workday password in your apply profile for Workday postings.",
-        needsProfile: true,
-      },
+      { error: "We couldn't read your resume. Upload the PDF again.", needsProfile: true },
       { status: 400 }
     );
   }
 
+  // One credit per attempt, taken before the application starts and returned if it doesn't.
+  const attemptId = crypto.randomUUID();
+  const paid = await spendAutoApplyCredit(user.userId, attemptId);
+  if (!paid) {
+    return NextResponse.json(
+      { error: "You're out of Auto Apply credits.", needsCredits: true, credits: 0 },
+      { status: 402 }
+    );
+  }
+
+  const rowBase = {
+    ...(existing?.id ? { id: existing.id } : {}),
+    user_id: user.userId,
+    listing_id: listingId || existing?.listing_id || null,
+    apply_url: applyUrl,
+    company: company || existing?.company || "",
+    role_title: roleTitle || existing?.role_title || "",
+  };
+
+  let remote: Awaited<ReturnType<typeof createApplication>>;
   try {
-    const remote = await createApplication(profileId, applyUrl);
-    const row = await upsertApplicationRow({
-      ...(existing?.id ? { id: existing.id } : {}),
-      user_id: user.userId,
-      listing_id: listingId || existing?.listing_id || null,
-      apply_url: applyUrl,
-      company: company || existing?.company || "",
-      role_title: roleTitle || existing?.role_title || "",
-      tsenta_application_id: remote.id,
-      ats: remote.ats ?? ats,
-      status: remote.status,
-      failure_reason: remote.failure_reason,
-      price_usd: remote.price_usd,
+    remote = await createApplication({
+      externalUserId: user.userId,
+      jobUrl: applyUrl,
+      candidate: toCandidatePayload(profile, user.email, resumeUrl),
+      idempotencyKey: attemptId,
     });
-
-    const synced =
-      remote.status === "submitted"
-        ? await applyRemoteStatus(row, remote)
-        : row;
-
-    return NextResponse.json({ application: toPublicApplication(synced) }, { status: 202 });
   } catch (err) {
-    if (err instanceof TsentaApiError && err.code === "duplicate_application") {
-      const row = await upsertApplicationRow({
-        ...(existing?.id ? { id: existing.id } : {}),
-        user_id: user.userId,
-        listing_id: listingId || existing?.listing_id || null,
-        apply_url: applyUrl,
-        company: company || existing?.company || "",
-        role_title: roleTitle || existing?.role_title || "",
-        status: "submitted",
-        ats,
-      });
+    await refundAutoApplyCredit(user.userId, attemptId);
+    const credits = await getAutoApplyCredits(user.userId);
+    const apiError = err instanceof TsentaApiError ? err : null;
+
+    if (apiError?.code === "already_applied") {
+      const row = await upsertApplicationRow({ ...rowBase, status: "submitted" });
       return NextResponse.json({
         application: toPublicApplication(row),
         alreadyApplied: true,
+        credits,
       });
     }
-    if (err instanceof TsentaApiError && err.code === "unsupported_site") {
+    if (apiError && UNSUPPORTED_CODES.has(apiError.code)) {
       return NextResponse.json(
-        { error: err.message, unsupported: true, applyUrl },
+        {
+          error: "Auto Apply can't submit this posting. Apply on the company site instead.",
+          unsupported: true,
+          applyUrl,
+          credits,
+        },
         { status: 422 }
       );
     }
-    if (
-      err instanceof TsentaApiError &&
-      (err.code === "insufficient_credit" || err.status === 402)
-    ) {
+    if (apiError?.code === "job_closed" || apiError?.status === 410) {
       return NextResponse.json(
-        {
-          error:
-            "Auto Apply is paused until credit is added. Apply on the company site instead.",
-          unsupported: true,
-          applyUrl,
-        },
-        { status: 402 }
+        { error: "This posting has closed.", unsupported: true, applyUrl, credits },
+        { status: 410 }
       );
     }
-    const message = err instanceof Error ? err.message : "Could not start Auto Apply.";
-    const status = err instanceof TsentaApiError ? Math.max(400, err.status) : 500;
-    return NextResponse.json({ error: message }, { status: status >= 500 ? 502 : status });
+    if (apiError && PROFILE_CODES.has(apiError.code)) {
+      const fields = apiError.missingFields.length
+        ? ` Missing: ${apiError.missingFields.join(", ")}.`
+        : "";
+      return NextResponse.json(
+        {
+          error: `Your apply profile needs a fix before we can apply.${fields} ${apiError.message}`.trim(),
+          needsProfile: true,
+          credits,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Anything else is on our side (provider balance, key, outage): never the student's problem.
+    console.error("[auto-apply] create failed", apiError?.status, apiError?.code);
+    return NextResponse.json(
+      {
+        error: "Auto Apply is unavailable right now. Your credit was returned.",
+        unsupported: true,
+        applyUrl,
+        credits,
+      },
+      { status: 503 }
+    );
   }
+
+  const row = await upsertApplicationRow({
+    ...rowBase,
+    attempt_id: attemptId,
+    tsenta_application_id: remote.id,
+    ats: remote.ats,
+    status: remote.status,
+    failure_reason: null,
+    questions: null,
+  });
+
+  return NextResponse.json(
+    {
+      application: toPublicApplication(row),
+      credits: await getAutoApplyCredits(user.userId),
+    },
+    { status: 202 }
+  );
 }

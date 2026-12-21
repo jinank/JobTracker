@@ -19,10 +19,10 @@ export const MARKETING_FAQ_ITEMS: MarketingFaqItem[] = [
   },
   {
     q: "What is Auto Apply?",
-    a: "Save your resume and apply profile, then click Apply on a listing. Auto Apply submits on the company career page for supported systems. Pro and Premium include 100 Auto Apply applications. If a listing is not supported, we open the company site instead.",
+    a: "Save your resume and apply profile, then click Auto Apply on a listing. We submit your application on the company career page. Credits are $1 for 10 applications on any account, and a credit is returned if an application doesn't go through. If a listing isn't supported, apply on the company site instead.",
   },
   {
     q: "I'm not a student. Can I use it?",
-    a: "Starter Plan is $4.99/month with the core toolkit. Pro Plan is $9.99/month for unlimited tracking and 100 Auto Apply applications. Premium is $49 lifetime with the same 100 Auto Apply applications plus a free portfolio website.",
+    a: "Starter Plan is $4.99/month with the core toolkit. Pro Plan is $9.99/month for unlimited tracking. Premium is $49 lifetime with a free portfolio website. Auto Apply credits are separate: $1 for 10 applications.",
   },
 ];

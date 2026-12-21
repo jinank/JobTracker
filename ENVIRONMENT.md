@@ -128,12 +128,15 @@ AUTH_EMAIL_FROM=SuperInterns <auth@summer2027internships.com>
 
 ## One-click auto-apply
 
-Server-side apply uses `TSENTA_API_KEY` in `.env.local` (never expose it to the browser). Run `supabase/migration_v17_tsenta_apply.sql` in the SQL editor, then add:
+Server-side apply uses `TSENTA_PARTNER_KEY` in `.env.local` (never expose it to the browser). An `sk_test_` key runs in the sandbox, where nothing reaches an employer; an `sk_live_` key submits real applications. Run `supabase/migration_v17_tsenta_apply.sql` and `supabase/migration_v19_auto_apply_credits.sql` in the SQL editor, then add:
 
 ```env
-TSENTA_API_KEY=
-# Optional: verify POST /api/webhooks/tsenta
+TSENTA_PARTNER_KEY=
+# Signing secret for POST /api/webhooks/tsenta (refused without it; the board also polls status)
 # TSENTA_WEBHOOK_SECRET=
+# Credit packs ($1 for 10 applications) are sold through Stripe one-time checkout
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
 ```
 
-Until the key is set, Apply stays a career-page link.
+Until the key is set, Apply stays a career-page link. Each application uses one credit, returned if it fails.
