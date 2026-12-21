@@ -6,6 +6,8 @@ import { buildPageMetadata } from "@/lib/seo";
 
 const page = YC_SUMMER_2027_INTERNSHIPS_PAGE;
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = buildPageMetadata({
   title: page.title,
   description: page.description,

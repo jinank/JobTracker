@@ -10,6 +10,8 @@ import { buildPageMetadata } from "@/lib/seo";
 
 type Props = { params: { locationSlug: string } };
 
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() {
   return INTERNSHIP_LOCATION_PAGES.map((page) => ({ locationSlug: page.slug }));
 }
