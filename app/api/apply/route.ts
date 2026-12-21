@@ -8,6 +8,7 @@ import {
 } from "@/lib/tsenta/config";
 import {
   createApplication,
+  ensureTsentaInboxForApply,
   isInFlightStatus,
   TsentaApiError,
 } from "@/lib/tsenta/client";
@@ -210,9 +211,13 @@ export async function POST(request: Request) {
 
   let remote: Awaited<ReturnType<typeof createApplication>>;
   try {
+    const candidateEmail = await ensureTsentaInboxForApply(user.userId, {
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+    });
     remote = await createApplication({
       externalUserId: user.userId,
-      candidate: toCandidatePayload(profile, user.email, resumeUrl),
+      candidate: toCandidatePayload(profile, candidateEmail, resumeUrl),
       idempotencyKey: attemptId,
       ...(tsentaCatalogListingId
         ? { listingId: tsentaCatalogListingId }

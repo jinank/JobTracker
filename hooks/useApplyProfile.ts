@@ -11,6 +11,7 @@ export type ApplyProfileState = {
   configured: boolean;
   missingFields: string[];
   configuredMessage: string | null;
+  tsentaInboxAddress: string | null;
 };
 
 const EMPTY: ApplyProfileState = {
@@ -21,6 +22,7 @@ const EMPTY: ApplyProfileState = {
   configured: false,
   missingFields: [],
   configuredMessage: null,
+  tsentaInboxAddress: null,
 };
 
 function toState(data: Record<string, unknown>): ApplyProfileState {
@@ -33,6 +35,8 @@ function toState(data: Record<string, unknown>): ApplyProfileState {
     missingFields: Array.isArray(data.missingFields) ? (data.missingFields as string[]) : [],
     configuredMessage:
       typeof data.configuredMessage === "string" ? data.configuredMessage : null,
+    tsentaInboxAddress:
+      typeof data.tsentaInboxAddress === "string" ? data.tsentaInboxAddress : null,
   };
 }
 

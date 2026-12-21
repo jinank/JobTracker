@@ -148,6 +148,8 @@ DODO_PAYMENTS_WEBHOOK_SECRET=
 
 Until the key is set, Apply stays a career-page link. Each application uses one credit, returned if it fails.
 
+**Live mail:** Tsenta must read employer verification codes. The app creates a **Tsenta inbox** per student on first Auto Apply and uses that address on applications (no Tsenta **Mailbox** API required on your partner account). Alternatives: configure [Tsenta Mailbox](https://docs.tsenta.com/api/verification-codes/) in the dashboard, or have students connect Gmail in Tsenta with matching candidate email.
+
 ### Internship listings from Tsenta
 
 When `TSENTA_PARTNER_KEY` is set, `npm run sync:internships` (and the Vercel cron) ingest **US internships from the Tsenta jobs catalog** (`canApply` only) instead of Greenhouse/Lever/Fantastic. Apply uses each row’s `listingId` automatically. Run `supabase/migration_v20_tsenta_catalog.sql` in the SQL editor.

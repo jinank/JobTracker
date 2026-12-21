@@ -215,6 +215,9 @@ export function FindJobsApp() {
   const handleAutoApply = useCallback(
     async (job: JobListing) => {
       const result = await startApply({ listingId: job.id, applyUrl: job.applyUrl });
+      if (result.ok) {
+        void applyProfile.refresh();
+      }
       if ("needsProfile" in result && result.needsProfile) {
         focusAutoApplySetup();
       } else if (!result.ok && "error" in result && result.error) {
@@ -224,7 +227,7 @@ export function FindJobsApp() {
         void buyCredits();
       }
     },
-    [startApply, focusAutoApplySetup, buyCredits]
+    [startApply, focusAutoApplySetup, buyCredits, applyProfile.refresh]
   );
 
   const handleAnswer = useCallback((application: PublicTsentaApplication) => {
@@ -259,6 +262,7 @@ export function FindJobsApp() {
         onBuyCredits={buyCredits}
         configured={applyProfile.configured}
         configuredMessage={applyProfile.configuredMessage}
+        tsentaInboxAddress={applyProfile.tsentaInboxAddress}
         loading={applyProfile.loading}
         saving={applyProfile.saving}
         error={applyProfile.error}

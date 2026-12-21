@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAppUser } from "@/lib/requirePaid";
 import { supabase } from "@/lib/supabase";
+import { getMemberInboxAddress } from "@/lib/tsenta/client";
 import { isTsentaConfigured, tsentaNotConfiguredMessage } from "@/lib/tsenta/config";
 import {
   applyProfileMissingFields,
@@ -27,7 +28,7 @@ type UserApplyRow = {
   resume_filename: string | null;
 };
 
-function profilePayload(row: UserApplyRow) {
+async function profilePayload(row: UserApplyRow, userId: string) {
   const stored = parseStoredApplyProfile(row.apply_profile);
   const names = splitDisplayName(row.name);
   const profile =
@@ -42,6 +43,8 @@ function profilePayload(row: UserApplyRow) {
   const hasPdf = userHasAutoApplyPdfResume(row.resume_storage_path, row.resume_filename);
   const configured = isTsentaConfigured();
 
+  const tsentaInboxAddress = configured ? await getMemberInboxAddress(userId) : null;
+
   return {
     profile: toPublicApplyProfile(profile),
     hasPdfResume: hasPdf,
@@ -50,6 +53,7 @@ function profilePayload(row: UserApplyRow) {
     configured,
     missingFields: applyProfileMissingFields(profile),
     configuredMessage: configured ? null : tsentaNotConfiguredMessage(),
+    tsentaInboxAddress,
   };
 }
 
@@ -72,7 +76,7 @@ export async function GET() {
 
   if (error) return loadError(error.message);
 
-  return NextResponse.json(profilePayload(data as UserApplyRow));
+  return NextResponse.json(await profilePayload(data as UserApplyRow, user.userId));
 }
 
 export async function POST(request: Request) {
@@ -115,5 +119,5 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: saveError.message }, { status: 500 });
   }
 
-  return NextResponse.json(profilePayload({ ...row, apply_profile: merged }));
+  return NextResponse.json(await profilePayload({ ...row, apply_profile: merged }, user.userId));
 }

@@ -134,6 +134,45 @@ export function toRemoteApplication(event: ApplicationEvent): RemoteApplication 
   };
 }
 
+/**
+ * Live applications need a mail source for employer verification codes. We use each member's
+ * Tsenta inbox and send its address as the candidate email on applications.
+ */
+export async function getMemberInboxAddress(externalUserId: string): Promise<string | null> {
+  try {
+    return await call(async (client) => {
+      const inbox = await client.members.inbox.get(externalUserId);
+      return inbox.address ?? null;
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function ensureTsentaInboxForApply(
+  externalUserId: string,
+  names: { firstName: string; lastName: string }
+): Promise<string> {
+  return call(async (client) => {
+    let inbox = await client.members.inbox.get(externalUserId);
+    if (!inbox.address) {
+      inbox = await client.members.inbox.create(externalUserId, {
+        firstName: names.firstName,
+        lastName: names.lastName,
+      });
+    }
+    if (!inbox.address) {
+      throw new TsentaApiError(
+        "Could not set up your application inbox. Try again in a moment.",
+        503,
+        "inbox_not_created"
+      );
+    }
+    await client.members.mailSource.set(externalUserId, { mailSource: "tsenta_inbox" });
+    return inbox.address;
+  });
+}
+
 export async function createApplication(input: {
   externalUserId: string;
   candidate: Candidate;

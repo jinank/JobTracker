@@ -16,6 +16,7 @@ type Props = {
   onBuyCredits: () => void;
   configured: boolean;
   configuredMessage: string | null;
+  tsentaInboxAddress: string | null;
   loading: boolean;
   saving: boolean;
   error: string | null;
@@ -50,6 +51,7 @@ export function ApplyProfileForm({
   onBuyCredits,
   configured,
   configuredMessage,
+  tsentaInboxAddress,
   loading,
   saving,
   error,
@@ -110,6 +112,21 @@ export function ApplyProfileForm({
           {buying ? "Opening checkout…" : AUTO_APPLY_PACK_LABEL}
         </button>
       </div>
+
+      {tsentaInboxAddress ? (
+        <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs text-slate-700">
+          Application email on forms:{" "}
+          <span className="break-all font-medium text-slate-900">{tsentaInboxAddress}</span>
+          <span className="mt-1 block text-slate-500">
+            Employer verification codes are read from this inbox automatically.
+          </span>
+        </p>
+      ) : ready ? (
+        <p className="mt-2 text-xs text-slate-500">
+          Your application inbox is created on your first Auto Apply (for employer verification
+          emails).
+        </p>
+      ) : null}
 
       {ready ? (
         <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-xs text-emerald-900">
