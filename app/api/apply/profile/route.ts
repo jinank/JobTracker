@@ -9,6 +9,7 @@ import {
   parseStoredApplyProfile,
   splitDisplayName,
   toPublicApplyProfile,
+  userHasAutoApplyPdfResume,
 } from "@/lib/tsenta/profile";
 
 export const runtime = "nodejs";
@@ -38,7 +39,7 @@ function profilePayload(row: UserApplyRow) {
       state: row.state ?? "",
       country: row.country ?? "United States",
     });
-  const hasPdf = Boolean(row.resume_storage_path);
+  const hasPdf = userHasAutoApplyPdfResume(row.resume_storage_path, row.resume_filename);
   const configured = isTsentaConfigured();
 
   return {

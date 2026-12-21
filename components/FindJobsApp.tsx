@@ -129,6 +129,7 @@ export function FindJobsApp() {
     error: applyError,
   } = useTsentaApply(canAutoApply);
   const applyProfileRef = useRef<HTMLDivElement>(null);
+  const matchPanelRef = useRef<HTMLDivElement>(null);
   const [answeringKey, setAnsweringKey] = useState<string | null>(null);
   const [creditNotice, setCreditNotice] = useState<string | null>(null);
   const answering = answeringKey ? applyByKey[answeringKey] : undefined;
@@ -194,20 +195,36 @@ export function FindJobsApp() {
 
   const focusApplyProfile = useCallback(() => {
     setMobileFiltersOpen(true);
-    applyProfileRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
+
+  const focusAutoApplySetup = useCallback(() => {
+    focusApplyProfile();
+    const target = applyProfile.hasPdfResume
+      ? applyProfileRef.current
+      : matchPanelRef.current ?? applyProfileRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!applyProfile.hasPdfResume) {
+      setCreditNotice(
+        "Auto Apply needs a PDF resume. Upload one in Match for me (TXT is for matching only)."
+      );
+    } else if (!applyProfile.ready) {
+      setCreditNotice("Finish the apply profile form below, then try Auto Apply again.");
+    }
+  }, [focusApplyProfile, applyProfile.hasPdfResume, applyProfile.ready]);
 
   const handleAutoApply = useCallback(
     async (job: JobListing) => {
       const result = await startApply({ listingId: job.id, applyUrl: job.applyUrl });
       if ("needsProfile" in result && result.needsProfile) {
-        focusApplyProfile();
+        focusAutoApplySetup();
+      } else if (!result.ok && "error" in result && result.error) {
+        setCreditNotice(result.error);
       }
       if ("needsCredits" in result && result.needsCredits) {
         void buyCredits();
       }
     },
-    [startApply, focusApplyProfile, buyCredits]
+    [startApply, focusAutoApplySetup, buyCredits]
   );
 
   const handleAnswer = useCallback((application: PublicTsentaApplication) => {
@@ -215,6 +232,7 @@ export function FindJobsApp() {
   }, []);
 
   const matchPanel = (
+    <div ref={matchPanelRef} id="match-for-me">
     <InternshipMatchPanel
       prefs={matchPrefs}
       loading={matchLoading}
@@ -226,6 +244,7 @@ export function FindJobsApp() {
       onRemoveResume={removeResume}
       onPreferencesChange={handleMatchChange}
     />
+    </div>
   );
 
   const applyPanel = signedIn ? (
@@ -533,7 +552,7 @@ export function FindJobsApp() {
                     profileReady={applyProfile.ready}
                     credits={credits}
                     onApply={handleAutoApply}
-                    onNeedProfile={focusApplyProfile}
+                    onNeedProfile={focusAutoApplySetup}
                     onBuyCredits={buyCredits}
                     onAnswer={handleAnswer}
                     emptyMessage={

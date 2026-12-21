@@ -138,13 +138,15 @@ export function InternshipApplyButton({
               ? "You're out of Auto Apply credits"
               : "Submits this application for you. Uses 1 credit."
         }
-        className={primaryClass}
+        className={profileReady ? primaryClass : linkClass}
       >
-        {profileReady && outOfCredits
-          ? AUTO_APPLY_PACK_LABEL
-          : failed
-            ? "Try Auto Apply again"
-            : "Auto Apply"}
+        {!profileReady
+          ? "Upload PDF resume"
+          : profileReady && outOfCredits
+            ? AUTO_APPLY_PACK_LABEL
+            : failed
+              ? "Try Auto Apply again"
+              : "Auto Apply"}
       </button>
       {siteLink("Apply on site", quietLinkClass)}
     </span>

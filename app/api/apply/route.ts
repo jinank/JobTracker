@@ -24,9 +24,12 @@ import {
   upsertApplicationRow,
 } from "@/lib/tsenta/applications";
 import {
+  applyProfileMissingFields,
+  emptyApplyProfile,
   isApplyProfileComplete,
   parseStoredApplyProfile,
   toCandidatePayload,
+  userHasAutoApplyPdfResume,
 } from "@/lib/tsenta/profile";
 import { createResumeSignedUrl } from "@/lib/tsenta/resumeStorage";
 import { isClearlyUnsupportedApplyUrl } from "@/lib/tsenta/unsupportedUrl";
@@ -149,7 +152,7 @@ export async function POST(request: Request) {
 
   const { data: userRow, error: userError } = await supabase
     .from("users")
-    .select("apply_profile, resume_storage_path")
+    .select("apply_profile, resume_storage_path, resume_filename")
     .eq("id", user.userId)
     .single();
 
@@ -158,9 +161,22 @@ export async function POST(request: Request) {
   }
 
   const profile = parseStoredApplyProfile(userRow.apply_profile);
-  if (!isApplyProfileComplete(profile, Boolean(userRow.resume_storage_path)) || !profile) {
+  const hasPdfResume = userHasAutoApplyPdfResume(
+    userRow.resume_storage_path,
+    userRow.resume_filename
+  );
+  if (!isApplyProfileComplete(profile, hasPdfResume) || !profile) {
+    const needsPdf =
+      !hasPdfResume &&
+      applyProfileMissingFields(profile ?? emptyApplyProfile()).length === 0;
     return NextResponse.json(
-      { error: "Finish your apply profile and upload a PDF resume first.", needsProfile: true },
+      {
+        error: needsPdf
+          ? "Upload a PDF resume in Match for me (TXT files work for matching only)."
+          : "Finish your apply profile and upload a PDF resume first.",
+        needsProfile: true,
+        needsPdfResume: needsPdf,
+      },
       { status: 400 }
     );
   }

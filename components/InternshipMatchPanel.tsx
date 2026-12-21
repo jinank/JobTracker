@@ -67,7 +67,11 @@ export function InternshipMatchPanel({
       const kw = result.keywordsAdded?.length
         ? ` ${result.keywordsAdded.length} skills detected.`
         : "";
-      setUploadNote(`Resume saved.${roles}${kw}`);
+      const pdf =
+        (result as { hasPdfResume?: boolean }).hasPdfResume === true
+          ? ""
+          : " Upload a PDF when you are ready to use Auto Apply.";
+      setUploadNote(`Resume saved.${roles}${kw}${pdf}`);
       onPreferencesChange?.();
     }
   }

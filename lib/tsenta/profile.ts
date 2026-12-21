@@ -112,6 +112,17 @@ export function applyProfileMissingFields(profile: ApplyProfile): string[] {
   return missing;
 }
 
+/** Stored PDF in Supabase `resumes` bucket (TXT uploads do not count). */
+export function userHasAutoApplyPdfResume(
+  storagePath: string | null | undefined,
+  filename: string | null | undefined
+): boolean {
+  if (!storagePath?.trim()) return false;
+  const name = (filename ?? "").trim().toLowerCase();
+  if (name.endsWith(".pdf")) return true;
+  return storagePath.toLowerCase().endsWith(".pdf");
+}
+
 export function isApplyProfileComplete(
   profile: ApplyProfile | null,
   hasPdfResume: boolean
