@@ -90,7 +90,7 @@ export function HiddenJobsLanding() {
               </a>
               <NavAuthAction
                 callbackUrl="/find-internships"
-                signInLabel="Get Full Access"
+                signInLabel="Sign in"
                 signedInLabel="Open Track Jobs"
                 className="inline-flex w-full items-center justify-center rounded-2xl border-2 border-slate-200/90 bg-white/90 px-8 py-4 text-sm font-semibold text-slate-700 backdrop-blur-sm transition-all hover:border-scale-purple/40 hover:bg-white sm:w-auto"
               />

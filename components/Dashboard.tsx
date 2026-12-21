@@ -18,7 +18,6 @@ import { InviteResponseBanner } from "./InviteResponseBanner";
 import type { Chain, ChainStatus } from "@/types/chain";
 import { STATUS_ORDER } from "@/types/chain";
 import { startOfCalendarWeekMs } from "@/lib/utils";
-import { FREE_TIER_LIMIT } from "@/lib/freeTier";
 import { countUniqueApplications } from "@/lib/uniqueApplications";
 
 const TERMINAL_STATUSES: ChainStatus[] = ["REJECTED", "GHOSTED", "WITHDRAWN"];
@@ -59,10 +58,7 @@ export function Dashboard() {
   const gmailConnected = session?.gmailConnected === true;
   const {
     chains,
-    paid,
     studentVerified,
-    chainCount,
-    limit,
     loading,
     error: chainsError,
     refresh,
@@ -79,9 +75,6 @@ export function Dashboard() {
   } = useSync(refresh, session?.user?.email);
   const { notifications, unreadCount, markAllRead, clearAll } =
     useNotifications(chains);
-
-  const freeLimit = limit ?? FREE_TIER_LIMIT;
-  const atLimit = !paid && chainCount >= freeLimit;
 
   const [showStudentApprovedNotif, setShowStudentApprovedNotif] =
     useState(false);
@@ -328,7 +321,6 @@ export function Dashboard() {
           activeCount={uniqueActiveCount}
           syncing={syncing}
           progress={progress}
-          paid={paid}
           onSync={sync}
           lastSyncAt={lastSyncAt}
           notifications={notifications}
@@ -364,7 +356,6 @@ export function Dashboard() {
         activeCount={uniqueActiveCount}
         syncing={syncing}
         progress={progress}
-        paid={paid}
         onSync={sync}
         lastSyncAt={lastSyncAt}
         notifications={notifications}
@@ -411,8 +402,8 @@ export function Dashboard() {
           <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm rounded-xl px-4 py-3 mb-5">
             <div className="font-semibold">Student verification approved</div>
             <div className="text-xs text-emerald-700/90 mt-1">
-              Your student status is on file. A paid plan unlocks unlimited
-              tracking.
+              Your student status is on file. Tracking is unlimited on your
+              account.
             </div>
             <div className="mt-3">
               <button
@@ -421,37 +412,6 @@ export function Dashboard() {
               >
                 Dismiss
               </button>
-            </div>
-          </div>
-        )}
-
-        {!paid && (
-          <div className="mb-5 overflow-hidden rounded-2xl border border-scale-purple/20 bg-white p-4 shadow-card sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-bold text-slate-900">
-                  {atLimit ? "Free plan is full" : "You're on the free plan"}
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  {atLimit
-                    ? `You've used all ${freeLimit} free applications. Starter is $4.99/mo. Pro is $9.99/mo.`
-                    : `${chainCount} of ${freeLimit} free applications used. Upgrade for unlimited tracking.`}
-                </p>
-              </div>
-              <a
-                href="/pricing"
-                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-scale-purple px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-scale-purple-dark"
-              >
-                See plans
-              </a>
-            </div>
-            <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  atLimit ? "bg-red-500" : chainCount > freeLimit * 0.8 ? "bg-amber-500" : "bg-scale-purple"
-                }`}
-                style={{ width: `${Math.min(100, (chainCount / freeLimit) * 100)}%` }}
-              />
             </div>
           </div>
         )}

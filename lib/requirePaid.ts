@@ -65,7 +65,7 @@ export async function getAppUser(): Promise<AppUser | null> {
     hasProSubscription,
     subscriptionStatus,
     chainCount: count ?? 0,
-    limit: isPaid ? Infinity : FREE_TIER_LIMIT,
+    limit: Number.POSITIVE_INFINITY,
     gmailConnected,
     accessToken: gmailConnected ? session.accessToken : undefined,
   };
@@ -82,12 +82,5 @@ export async function getAuthUser(): Promise<(AppUser & { accessToken: string })
 }
 
 export async function requireSyncAccess(): Promise<(AppUser & { accessToken: string }) | null> {
-  const user = await getAuthUser();
-  if (!user) return null;
-
-  if (user.paid) return user;
-
-  if (user.chainCount >= FREE_TIER_LIMIT) return null;
-
-  return user;
+  return getAuthUser();
 }

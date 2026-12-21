@@ -140,13 +140,13 @@ export default function VerifyStudentPage() {
             </div>
             <h2 className="text-xl font-bold text-slate-900 mb-2">You&apos;re Verified!</h2>
             <p className="text-slate-500 text-sm mb-6">
-              Your student status is on file. Pick a plan to unlock unlimited tracking.
+              Your student status is on file. Tracking is unlimited on your account.
             </p>
             <Link
-              href="/pricing"
+              href="/tracker"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
             >
-              See plans
+              Go to tracker
             </Link>
           </div>
         ) : status === "pending" || submitted ? (

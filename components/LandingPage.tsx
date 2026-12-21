@@ -7,7 +7,7 @@ import { SiteNavMarketing } from "@/components/SiteNav";
 import { MarketingFaqJsonLd } from "@/components/seo/MarketingFaqJsonLd";
 import { useInternshipPreview } from "@/hooks/useInternships";
 import { MARKETING_FAQ_ITEMS } from "@/lib/marketingFaq";
-import { PRICING_PLANS } from "@/lib/pricingPlans";
+import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
 
 const PREVIEW_LIMIT = 50;
 
@@ -89,6 +89,9 @@ export function LandingPage() {
             >
               Land your <span className="home-gradient-text">Summer 2027</span> internship
             </h1>
+            <p className="mt-3 text-sm font-medium text-slate-500 sm:text-base">
+              Auto Apply to Hundreds of Internships with SuperInterns
+            </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm font-bold">
               <span className="rounded-full bg-emerald-100 px-4 py-2 text-emerald-800">
                 {total > 0 ? `${total.toLocaleString()} open roles` : "Open roles"}
@@ -107,7 +110,7 @@ export function LandingPage() {
                 <span className="home-nudge" aria-hidden>↓</span>
               </Link>
               <LoginLink
-                callbackUrl="/pricing"
+                callbackUrl="/tracker"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-slate-200 bg-white px-8 py-4 text-base font-bold text-slate-800 transition-all hover:-translate-y-0.5 hover:border-scale-purple/40 active:translate-y-0 sm:w-auto"
               >
                 <GoogleIcon />
@@ -119,40 +122,25 @@ export function LandingPage() {
 
         <LandingInternshipBoard jobs={jobs} stats={stats} loading={loading} />
 
-        {/* ── Pricing strip ──────────────────────────────────── */}
+        {/* ── Auto Apply strip ───────────────────────────────── */}
         <section id="pricing" className="landing-section pb-14" aria-labelledby="pricing-heading">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <h2 id="pricing-heading" className="font-display text-2xl font-semibold text-slate-900 sm:text-3xl">
-                Plans
-              </h2>
-              <Link href="/pricing" className="text-sm font-bold text-scale-purple hover:text-scale-purple-dark">
-                Compare plans <span aria-hidden>→</span>
-              </Link>
-            </div>
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
-              {PRICING_PLANS.map((plan) => (
-                <Link
-                  key={plan.id}
-                  href={plan.href ?? "/pricing"}
-                  className={`home-card flex items-center justify-between gap-3 rounded-3xl bg-white p-5 ${
-                    plan.highlight ? "border-2 border-scale-purple" : "border border-slate-200/80"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900">{plan.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">{plan.note}</p>
-                  </div>
-                  <p className="shrink-0 text-right">
-                    <span className="font-display text-2xl font-semibold text-scale-purple">{plan.price}</span>
-                    <span className="block text-[11px] font-medium text-slate-500">{plan.cadence}</span>
-                  </p>
-                </Link>
-              ))}
-            </div>
-            <p className="mt-4 inline-flex rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
-              Auto Apply: 10 applications for $1
-            </p>
+            <Link
+              href="/pricing"
+              className="home-card flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white p-5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <h2 id="pricing-heading" className="font-display text-2xl font-semibold text-slate-900">
+                  Free to search and track
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Auto Apply is optional: {AUTO_APPLY_PACK_CREDITS} applications for $1.
+                </p>
+              </div>
+              <span className="inline-flex rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900">
+                Buy credits
+              </span>
+            </Link>
           </div>
         </section>
 

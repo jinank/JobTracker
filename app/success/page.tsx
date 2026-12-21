@@ -33,11 +33,10 @@ function SuccessPageInner() {
             </svg>
           </div>
           <h1 className="text-2xl font-bold text-slate-900 mb-2">
-            Welcome to Pro!
+            You&apos;re all set
           </h1>
           <p className="text-slate-500 text-sm mb-6">
-            Your subscription is active. You now have unlimited application
-            tracking. Start syncing your Gmail!
+            Tracking is unlimited with your account. Start syncing your Gmail!
           </p>
           <button
             onClick={() => router.push("/tracker")}

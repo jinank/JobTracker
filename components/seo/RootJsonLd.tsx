@@ -1,16 +1,10 @@
-import { PRICING_PLANS } from "@/lib/pricingPlans";
+import { AUTO_APPLY_PACK_PRICE_CENTS } from "@/lib/autoApplyPack";
 import { getSiteOrigin, SITE_NAME } from "@/lib/site";
-
-function planPriceAmount(price: string): number {
-  return Number.parseFloat(price.replace(/[^0-9.]+/g, ""));
-}
 
 export function RootJsonLd() {
   const origin = getSiteOrigin();
   const logoUrl = `${origin}/superinterns-icon.png`;
-  const planPrices = PRICING_PLANS.map((plan) => planPriceAmount(plan.price));
-  const lowPrice = Math.min(...planPrices);
-  const highPrice = Math.max(...planPrices);
+  const autoApplyPrice = (AUTO_APPLY_PACK_PRICE_CENTS / 100).toFixed(2);
 
   const graph = {
     "@context": "https://schema.org",
@@ -52,9 +46,9 @@ export function RootJsonLd() {
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "USD",
-          lowPrice: lowPrice.toFixed(2),
-          highPrice: highPrice.toFixed(2),
-          offerCount: String(PRICING_PLANS.length),
+          lowPrice: "0.00",
+          highPrice: autoApplyPrice,
+          offerCount: "2",
         },
         description:
           "SuperInterns helps people find USA internships, track applications from Gmail with read-only sync, practice interviews, and Auto Apply on supported listings.",

@@ -176,9 +176,9 @@ export function Footer() {
               Find internships
             </Link>
             <p className="mt-3 text-sm text-slate-600">
-              Verified student?{" "}
+              Auto Apply is optional.{" "}
               <Link href="/pricing" className="font-semibold text-scale-purple hover:underline">
-                Upgrade to Pro or Premium
+                10 applications for $1
               </Link>
             </p>
           </FooterColumn>

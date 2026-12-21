@@ -3,7 +3,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata = buildPageMetadata({
   title: "Terms of use for SuperInterns student accounts",
-  description: "Terms of use for SuperInterns, including accounts, subscriptions, and acceptable use.",
+  description: "Terms of use for SuperInterns, including accounts and acceptable use.",
   path: "/terms",
 });
 

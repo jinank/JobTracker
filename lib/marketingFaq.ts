@@ -23,6 +23,6 @@ export const MARKETING_FAQ_ITEMS: MarketingFaqItem[] = [
   },
   {
     q: "I'm not a student. Can I use it?",
-    a: "Starter Plan is $4.99/month with the core toolkit. Pro Plan is $9.99/month for unlimited tracking. Premium is $49 lifetime with a free portfolio website. Auto Apply credits are separate: $1 for 10 applications.",
+    a: "Yes. Internship search, tracking, mock interviews, and mentor search are free with an account. Auto Apply credits are $1 for 10 applications.",
   },
 ];

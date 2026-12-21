@@ -8,13 +8,8 @@ export const metadata = buildPageMetadata({
     "Contact SuperInterns support for help with accounts, billing, internships, and student verification.",
   path: "/contact-us",
 });
-export default function ContactUsPage({
-  searchParams,
-}: {
-  searchParams?: { plan?: string };
-}) {
+export default function ContactUsPage() {
   const supportEmail = getSupportEmail();
-  const isPremiumInquiry = searchParams?.plan === "premium";
   return (
     <div className="min-h-0 flex-1 flex flex-col bg-slate-50">
       <header className="border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
@@ -29,22 +24,13 @@ export default function ContactUsPage({
             href="/pricing"
             className="text-xs font-medium text-blue-600 hover:text-blue-700"
           >
-            Buy Premium
+            Auto Apply credits
           </Link>
         </div>
       </header>
 
       <main id="main-content" className="flex-1 max-w-3xl mx-auto px-4 sm:px-6 py-12 w-full">
         <h1 className="text-2xl font-bold text-slate-900 mb-2">Contact Us</h1>
-        {isPremiumInquiry ? (
-          <div className="mb-6 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900">
-            <p className="font-semibold">Premium package ($49 one-time)</p>
-            <p className="mt-1 text-violet-800">
-              Includes lifetime access and a free portfolio website.
-              Email us with your target roles and we&apos;ll get you started.
-            </p>
-          </div>
-        ) : null}
         <p className="text-slate-600 text-sm mb-8">
           If any student or user has an issue, you can reach us by email and we&apos;ll
           get back to you as soon as possible.
@@ -68,16 +54,16 @@ export default function ContactUsPage({
 
           <div className="pt-4 border-t border-slate-100">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-              Billing &amp; Premium
+              Billing
             </h2>
             <p className="text-sm text-slate-600 mb-3">
-              For plan changes or receipts, visit pricing or reply from your account email.
+              For Auto Apply receipts, visit pricing or reply from your account email.
             </p>
             <Link
               href="/pricing"
               className="inline-flex text-sm font-semibold text-blue-600 hover:text-blue-700"
             >
-              View plans →
+              View pricing →
             </Link>
           </div>
         </div>

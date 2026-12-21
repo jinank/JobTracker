@@ -6,10 +6,13 @@ import type { JobListing } from "@/types/jobListing";
 import type { InternshipStats } from "@/hooks/useInternships";
 import { formatTableLocation } from "@/lib/jobs/formatTableLocation";
 import { groupJobsByCompany, type CompanyJobGroup } from "@/lib/jobs/groupJobsByCompany";
+import { InternshipTable } from "@/components/InternshipTable";
 
 const INITIAL_CARDS = 12;
+const INITIAL_ROWS = 20;
 const ROLES_SHOWN = 2;
 const ALL = "All";
+type BoardView = "cards" | "table";
 
 /** Avatar and accent colours, picked per company so the board reads as a wall of colour. */
 const PALETTE = [
@@ -138,6 +141,7 @@ type Props = {
 export function LandingInternshipBoard({ jobs, stats, loading }: Props) {
   const [category, setCategory] = useState(ALL);
   const [showAll, setShowAll] = useState(false);
+  const [view, setView] = useState<BoardView>("cards");
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
@@ -151,15 +155,16 @@ export function LandingInternshipBoard({ jobs, stats, loading }: Props) {
     return [ALL, ...top];
   }, [jobs]);
 
-  const groups = useMemo(
-    () =>
-      groupJobsByCompany(
-        category === ALL ? jobs : jobs.filter((job) => job.roleCategory === category)
-      ),
+  const filteredJobs = useMemo(
+    () => (category === ALL ? jobs : jobs.filter((job) => job.roleCategory === category)),
     [jobs, category]
   );
+  const groups = useMemo(() => groupJobsByCompany(filteredJobs), [filteredJobs]);
   const visible = showAll ? groups : groups.slice(0, INITIAL_CARDS);
+  const visibleJobs = showAll ? filteredJobs : filteredJobs.slice(0, INITIAL_ROWS);
   const total = stats?.totalActive ?? 0;
+  const canShowMore =
+    view === "cards" ? groups.length > INITIAL_CARDS : filteredJobs.length > INITIAL_ROWS;
 
   return (
     <section
@@ -184,8 +189,9 @@ export function LandingInternshipBoard({ jobs, stats, loading }: Props) {
           </Link>
         </div>
 
-        {categories.length > 2 ? (
-          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Filter by role">
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {categories.length > 2 ? (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by role">
             {categories.map((name) => {
               const active = name === category;
               return (
@@ -208,18 +214,62 @@ export function LandingInternshipBoard({ jobs, stats, loading }: Props) {
               );
             })}
           </div>
-        ) : null}
+          ) : (
+            <div />
+          )}
+          <div
+            className="inline-flex self-start rounded-full bg-white p-1 ring-1 ring-slate-200"
+            role="group"
+            aria-label="Listing view"
+          >
+            {(["cards", "table"] as const).map((mode) => {
+              const active = view === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => {
+                    setView(mode);
+                    setShowAll(false);
+                  }}
+                  aria-pressed={active}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold capitalize transition-all ${
+                    active
+                      ? "bg-scale-purple text-white shadow-md shadow-scale-purple/25"
+                      : "text-slate-600 hover:text-scale-purple"
+                  }`}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {loading && jobs.length === 0 ? (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading internships">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="h-44 animate-pulse rounded-3xl bg-slate-100" />
-            ))}
-          </div>
-        ) : groups.length === 0 ? (
+          view === "table" ? (
+            <div className="mt-8 h-64 animate-pulse rounded-3xl bg-slate-100" aria-label="Loading internships" />
+          ) : (
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading internships">
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="h-44 animate-pulse rounded-3xl bg-slate-100" />
+              ))}
+            </div>
+          )
+        ) : filteredJobs.length === 0 ? (
           <p className="mt-8 rounded-3xl border border-dashed border-slate-200 bg-white py-12 text-center text-sm text-slate-500">
             Internships sync every few hours. Check back soon.
           </p>
+        ) : view === "table" ? (
+          <div className="mt-8">
+            <InternshipTable
+              jobs={visibleJobs}
+              loading={loading}
+              recencyField="updated"
+              recencyLabel="Added"
+              emptyMessage="Internships sync every few hours. Check back soon."
+            />
+          </div>
         ) : (
           <div key={category} className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((group, i) => (
@@ -228,15 +278,15 @@ export function LandingInternshipBoard({ jobs, stats, loading }: Props) {
           </div>
         )}
 
-        {groups.length > 0 ? (
+        {filteredJobs.length > 0 ? (
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            {!showAll && groups.length > INITIAL_CARDS ? (
+            {!showAll && canShowMore ? (
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
                 className="w-full rounded-full border-2 border-slate-200 bg-white px-7 py-3 text-sm font-bold text-slate-700 transition-all hover:border-scale-purple/40 hover:text-scale-purple sm:w-auto"
               >
-                Show more companies
+                {view === "table" ? "Show more internships" : "Show more companies"}
               </button>
             ) : null}
             <Link

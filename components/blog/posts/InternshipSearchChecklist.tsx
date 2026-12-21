@@ -75,9 +75,9 @@ export function InternshipSearchChecklist() {
       <h2 className="pt-2 text-2xl font-bold text-slate-900">Keep the search in one place</h2>
       <p>
         SuperInterns tracks applications from Gmail, syncs US internships, and includes mock interviews.
-        Starter is $4.99/mo. See{" "}
+        Search and tracking are free. Auto Apply credits are $1 for 10 applications. See{" "}
         <Link href="/pricing" className="font-semibold text-scale-purple hover:underline">
-          plans
+          pricing
         </Link>{" "}
         before peak season so you are not juggling tools mid-search.
       </p>

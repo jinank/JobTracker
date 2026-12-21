@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { FREE_TIER_LIMIT, getAppUser, requireSyncAccess } from "@/lib/requirePaid";
+import { getAppUser, requireSyncAccess } from "@/lib/requirePaid";
 import { supabase } from "@/lib/supabase";
 import { listMessages, getMessage } from "@/lib/gmail/client";
 import { parseGmailMessage, type ParsedMessage } from "@/lib/gmail/parser";
@@ -182,8 +182,8 @@ export async function POST() {
   if (!user) {
     return NextResponse.json(
       {
-        error: `Free tier limit reached (${FREE_TIER_LIMIT} applications). Upgrade to keep tracking.`,
-        code: "UPGRADE_REQUIRED",
+        error: "Connect Gmail from the dashboard to sync applications.",
+        code: "GMAIL_NOT_CONNECTED",
       },
       { status: 403 }
     );

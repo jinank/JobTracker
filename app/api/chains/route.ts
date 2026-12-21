@@ -44,7 +44,7 @@ export async function GET() {
     hasProSubscription: user.hasProSubscription,
     subscriptionStatus: user.subscriptionStatus,
     chainCount: user.chainCount,
-    limit: user.paid ? null : user.limit,
+    limit: null,
   });
 }
 

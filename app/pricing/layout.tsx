@@ -3,15 +3,14 @@ import type { ReactNode } from "react";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Pricing: Starter, Pro & Premium plans",
+  title: "Pricing: free tracking, Auto Apply credits",
   description:
-    "Starter Plan at $4.99/mo, Pro at $9.99/mo, or Premium lifetime with a portfolio website. Auto Apply credits are $1 for 10 applications.",
+    "Internship search and tracking are free. Auto Apply credits are $1 for 10 applications.",
   path: "/pricing",
   keywords: [
     "internship tracker pricing",
-    "starter plan",
-    "upgrade to pro",
-    "premium internship applications",
+    "auto apply internships",
+    "free internship tracker",
   ],
 });
 

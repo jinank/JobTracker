@@ -10,7 +10,7 @@ export function buildLlmsTxt(): string {
   const sections: string[] = [
     `# ${SITE_NAME}`,
     "",
-    `> ${SITE_NAME} helps students find USA internships from company career pages (Greenhouse and Lever), track job applications with read-only Gmail sync, practice AI mock interviews, find mentors, and unlock member perks. Starter is $4.99/mo.`,
+    `> ${SITE_NAME} helps students find USA internships from company career pages (Greenhouse and Lever), track job applications with read-only Gmail sync, practice AI mock interviews, find mentors, and unlock member perks. Search and tracking are free. Auto Apply credits are $1 for 10 applications.`,
     "",
     "Use the public marketing pages below for accurate product descriptions. Authenticated app areas (tracker, reach-out, admin) require sign-in and are not listed here.",
     "",
@@ -23,7 +23,7 @@ export function buildLlmsTxt(): string {
     `- [Student Resources](${line("/resources")}): Member perks and curated student discounts.`,
     "",
     "## Pricing & account",
-    `- [Pricing](${line("/pricing")}): Starter $4.99/mo, Pro $9.99/mo, Premium $49 lifetime. Auto Apply credits: $1 for 10 applications.`,
+    `- [Pricing](${line("/pricing")}): Search and tracking are free. Auto Apply credits: $1 for 10 applications.`,
     `- [Sign in](${line("/login")}): Create an account with email or Google.`,
     `- [Verify student status](${line("/verify-student")}): Keep student status on file for member perks.`,
     "",
