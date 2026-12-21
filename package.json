@@ -14,6 +14,7 @@
     "seed:internships": "npx tsx scripts/seed-internship-sources.ts",
     "sync:internships": "npx tsx scripts/sync-internships.mjs",
     "probe:tsenta-catalog": "node scripts/probe-tsenta-catalog.mjs",
+    "probe:tsenta-partner": "node scripts/probe-tsenta-partner.mjs",
     "sync:fantastic-2027": "npx tsx scripts/sync-fantastic-2027.mjs",
     "sync:fantastic-topup": "npx tsx scripts/sync-fantastic-topup.mjs",
     "sync:fantastic-categories": "npx tsx scripts/sync-fantastic-categories.mjs",

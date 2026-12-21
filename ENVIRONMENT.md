@@ -132,8 +132,10 @@ Server-side apply uses `TSENTA_PARTNER_KEY` in `.env.local` (never expose it to 
 
 ```env
 TSENTA_PARTNER_KEY=
-# Signing secret for POST /api/webhooks/tsenta (refused without it; the board also polls status)
+# Signing secret for POST /api/webhooks/tsenta (from Tsenta → Webhooks → signing secret; must match the endpoint host)
 # TSENTA_WEBHOOK_SECRET=
+
+Register the webhook on the **same production host** you deploy this app to, e.g. `https://www.summer2027internships.com/api/webhooks/tsenta` (not a host that does not ship this route). After you save the endpoint in Tsenta, paste the new secret into Vercel and redeploy. Admins can call `GET /api/admin/tsenta-health` when signed in to confirm the partner key and catalog access.
 # Auto Apply credit packs (10 credits) via Dodo Payments — USD and INR products in the dashboard
 DODO_PAYMENTS_API_KEY=
 DODO_PAYMENTS_WEBHOOK_SECRET=
