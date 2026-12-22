@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { PublicTsentaApplication } from "@/lib/tsenta/types";
 import {
   AUTO_APPLY_STATUS_PILL,
@@ -28,15 +27,18 @@ function StatusPill({ status }: { status: string }) {
 
 export function AutoApplyHistoryPanel({ applications, loading, onAnswer }: Props) {
   return (
-    <section className="mb-6 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
+    <section
+      id="my-auto-applies"
+      className="mb-6 scroll-mt-24 rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm"
+    >
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-slate-900">My Auto Applies</h2>
           <p className="mt-1 max-w-2xl text-xs text-slate-600">
-            Every Auto Apply appears here with live status. Successful submissions also show on your{" "}
-            <Link href="/" className="font-medium text-scale-purple hover:text-scale-purple-dark">
-              application tracker
-            </Link>
+            Live status for applications submitted with Auto Apply. Submitted ones also appear in your{" "}
+            <a href="#application-pipeline" className="font-medium text-scale-purple hover:text-scale-purple-dark">
+              pipeline below
+            </a>
             . Employer mail goes to your application inbox, not your personal email.
           </p>
         </div>
@@ -111,12 +113,12 @@ export function AutoApplyHistoryPanel({ applications, loading, onAnswer }: Props
                           </a>
                         ) : null}
                         {app.chainId ? (
-                          <Link
-                            href="/"
+                          <a
+                            href="#application-pipeline"
                             className="rounded-lg border border-scale-purple/25 px-2.5 py-1 text-[11px] font-semibold text-scale-purple hover:bg-scale-mist/40"
                           >
-                            Tracker
-                          </Link>
+                            Pipeline
+                          </a>
                         ) : null}
                       </span>
                     </td>

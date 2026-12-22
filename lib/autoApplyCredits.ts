@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabase";
-type AdjustReason = "purchase" | "spend" | "refund";
+import { NEW_USER_WELCOME_AUTO_APPLY_CREDITS } from "@/lib/autoApplyPack";
+
+type AdjustReason = "purchase" | "spend" | "refund" | "grant";
 
 /** New balance, or a negative code: -1 not enough, -2 already recorded, -3 no such user. */
 async function adjust(
@@ -48,6 +50,22 @@ export async function grantAutoApplyPurchase(
   credits: number
 ): Promise<boolean> {
   const result = await adjust(userId, credits, "purchase", checkoutSessionId);
+  if (result === -3) throw new Error("User not found.");
+  return result >= 0;
+}
+
+function welcomeGrantRef(userId: string): string {
+  return `welcome:${userId}`;
+}
+
+/** One-time welcome grant for a new account. False if already granted (-2). */
+export async function grantAutoApplyWelcome(userId: string): Promise<boolean> {
+  const result = await adjust(
+    userId,
+    NEW_USER_WELCOME_AUTO_APPLY_CREDITS,
+    "grant",
+    welcomeGrantRef(userId)
+  );
   if (result === -3) throw new Error("User not found.");
   return result >= 0;
 }

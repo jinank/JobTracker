@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { SiteNavApp } from "@/components/SiteNav";
 import { AppHeaderActions } from "@/components/AppHeaderActions";
@@ -13,20 +14,13 @@ import { useInternshipPreferences } from "@/hooks/useInternshipPreferences";
 import { useApplyProfile } from "@/hooks/useApplyProfile";
 import { useTsentaApply } from "@/hooks/useTsentaApply";
 import { InternshipMatchPanel } from "@/components/InternshipMatchPanel";
-import { AutoApplyHistoryPanel } from "@/components/AutoApplyHistoryPanel";
 import type { JobListing } from "@/types/jobListing";
 import type { PublicTsentaApplication } from "@/lib/tsenta/types";
 import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
 import { countUniqueApplications } from "@/lib/uniqueApplications";
 import { ROLE_CATEGORIES, WORK_TYPES } from "@/lib/jobs/constants";
-import type {
-  JobSortField,
-  PostedPreset,
-  SortDir,
-  WorkTypeFilter,
-} from "@/lib/findJobsFilters";
-
-const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
+import type { JobSortField, PostedPreset, SortDir, WorkTypeFilter } from "@/lib/findJobsFilters";
+import { parseInternshipQueryParams } from "@/lib/findJobsFilters";
 
 const POSTED_OPTIONS: { value: PostedPreset; label: string }[] = [
   { value: "all", label: "Any time" },
@@ -35,29 +29,6 @@ const POSTED_OPTIONS: { value: PostedPreset; label: string }[] = [
   { value: "month", label: "This month" },
   { value: "30d", label: "Last 30 days" },
 ];
-
-const SORT_OPTIONS: { value: JobSortField; label: string }[] = [
-  { value: "updated", label: "Recently added" },
-  { value: "posted", label: "Date posted" },
-  { value: "company", label: "Company" },
-  { value: "role", label: "Role" },
-  { value: "location", label: "Location" },
-];
-
-function sortOptionLabel(field: JobSortField, dir: SortDir): string {
-  switch (field) {
-    case "updated":
-      return dir === "asc" ? "Recently added (newest first)" : "Recently added (oldest first)";
-    case "posted":
-      return dir === "asc" ? "Date posted (newest first)" : "Date posted (oldest first)";
-    case "company":
-      return dir === "asc" ? "Company (A→Z)" : "Company (Z→A)";
-    case "role":
-      return dir === "asc" ? "Role (A→Z)" : "Role (Z→A)";
-    case "location":
-      return dir === "asc" ? "Location (A→Z)" : "Location (Z→A)";
-  }
-}
 
 function FilterField({
   label,
@@ -100,11 +71,30 @@ export function FindJobsApp() {
   const [workType, setWorkType] = useState<WorkTypeFilter>("all");
   const [postedPreset, setPostedPreset] = useState<PostedPreset>("all");
   const [locationQuery, setLocationQuery] = useState("");
-  const [sortField, setSortField] = useState<JobSortField>("updated");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const sortField: JobSortField = "updated";
+  const sortDir: SortDir = "asc";
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(25);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const filtersFromUrl = useRef(false);
+
+  useEffect(() => {
+    if (filtersFromUrl.current) return;
+    filtersFromUrl.current = true;
+    const parsed = parseInternshipQueryParams(searchParams);
+    if (parsed.search) setSearch(parsed.search);
+    if (parsed.locationQuery) setLocationQuery(parsed.locationQuery);
+    if (parsed.roleCategory && parsed.roleCategory !== "All roles") {
+      setRoleCategory(parsed.roleCategory);
+    }
+    if (parsed.workType !== "all") setWorkType(parsed.workType);
+    if (parsed.postedPreset !== "all") setPostedPreset(parsed.postedPreset);
+    const nextPage = parsed.page ?? 1;
+    const nextSize = parsed.pageSize ?? 25;
+    if (nextPage > 1) setPage(nextPage);
+    if (nextSize !== 25) setPageSize(nextSize);
+  }, [searchParams]);
 
   const {
     prefs: matchPrefs,
@@ -123,7 +113,6 @@ export function FindJobsApp() {
   const canAutoApply = signedIn && applyProfile.configured;
   const {
     byKey: applyByKey,
-    applications: autoApplyHistory,
     credits,
     apply: startApply,
     answer: sendAnswers,
@@ -429,45 +418,6 @@ export function FindJobsApp() {
           />
         </label>
       </div>
-
-      <div className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-4 border-t border-slate-200 pt-4">
-        <span className="pb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">List</span>
-        <FilterField
-          label="Sort by"
-          className="min-w-[12rem] max-w-xs flex-1"
-          value={`${sortField}-${sortDir}`}
-          onChange={(v) => {
-            const [field, dir] = v.split("-") as [JobSortField, SortDir];
-            setSortField(field);
-            setSortDir(dir);
-            setPage(1);
-          }}
-        >
-          {SORT_OPTIONS.flatMap((o) => [
-            <option key={`${o.value}-asc`} value={`${o.value}-asc`}>
-              {sortOptionLabel(o.value, "asc")}
-            </option>,
-            <option key={`${o.value}-desc`} value={`${o.value}-desc`}>
-              {sortOptionLabel(o.value, "desc")}
-            </option>,
-          ])}
-        </FilterField>
-
-        <FilterField
-          label="Jobs per page"
-          value={String(pageSize)}
-          onChange={(v) => {
-            setPageSize(Number(v));
-            setPage(1);
-          }}
-        >
-          {PAGE_SIZE_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </FilterField>
-      </div>
     </section>
   );
 
@@ -517,14 +467,6 @@ export function FindJobsApp() {
               </div>
 
               {filtersBar}
-
-              {signedIn ? (
-                <AutoApplyHistoryPanel
-                  applications={autoApplyHistory}
-                  loading={credits === null}
-                  onAnswer={handleAnswer}
-                />
-              ) : null}
 
               {error && (
                 <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

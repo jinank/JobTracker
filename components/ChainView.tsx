@@ -331,8 +331,11 @@ export function ChainView({
               </p>
               {chain.from_auto_apply ? (
                 <p className="mt-2 text-xs text-slate-500">
-                  Submitted with Auto Apply. Follow-ups in your personal inbox may be limited; check
-                  Find internships → My Auto Applies for status.
+                  Submitted with Auto Apply. Follow-ups in your personal inbox may be limited; see{" "}
+                  <a href="#my-auto-applies" className="font-medium text-scale-purple hover:underline">
+                    My Auto Applies
+                  </a>{" "}
+                  on the tracker for live status.
                 </p>
               ) : null}
             </div>

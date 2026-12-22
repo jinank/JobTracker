@@ -228,6 +228,33 @@ export function sortHiddenJobs(
   return sorted;
 }
 
+/** Build `/find-internships` URL with filter query params (marketing search forms). */
+export function buildInternshipSearchUrl(
+  partial: Partial<
+    Pick<
+      InternshipQueryParams,
+      "search" | "roleCategory" | "workType" | "postedPreset" | "locationQuery"
+    >
+  >
+): string {
+  const sp = new URLSearchParams();
+  const search = partial.search?.trim();
+  const location = partial.locationQuery?.trim();
+  if (search) sp.set("search", search);
+  if (location) sp.set("location", location);
+  if (partial.roleCategory && partial.roleCategory !== "All roles") {
+    sp.set("role", partial.roleCategory);
+  }
+  if (partial.workType && partial.workType !== "all") {
+    sp.set("workType", partial.workType);
+  }
+  if (partial.postedPreset && partial.postedPreset !== "all") {
+    sp.set("posted", partial.postedPreset);
+  }
+  const q = sp.toString();
+  return q ? `/find-internships?${q}` : "/find-internships";
+}
+
 export function parseInternshipQueryParams(
   searchParams: URLSearchParams
 ): InternshipQueryParams {

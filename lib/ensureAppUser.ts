@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { grantAutoApplyWelcome } from "@/lib/autoApplyCredits";
 import { recordUserSignIn } from "@/lib/userTelemetry";
 
 export type AppAuthProvider = "google" | "google-gmail" | "email";
@@ -33,6 +34,13 @@ export async function ensureAppUser(params: {
     row.subscription_status = "active";
   }
 
+  const { data: existing } = await supabase
+    .from("users")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
+  const isNewUser = !existing?.id;
+
   const { data, error } = await supabase
     .from("users")
     .upsert(row, { onConflict: "email" })
@@ -45,6 +53,14 @@ export async function ensureAppUser(params: {
   }
 
   if (data?.id) {
+    if (isNewUser) {
+      void grantAutoApplyWelcome(data.id).catch((err) => {
+        console.error(
+          "[auth] welcome Auto Apply credits:",
+          err instanceof Error ? err.message : err
+        );
+      });
+    }
     void recordUserSignIn({
       userId: data.id,
       email,

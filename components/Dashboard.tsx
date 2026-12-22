@@ -15,6 +15,10 @@ import { CompanyGroupCard, buildCompanyGroups } from "./CompanyGroupCard";
 import { EmptyState } from "./EmptyState";
 import { TrackerStatsSidebar } from "./TrackerStatsSidebar";
 import { InviteResponseBanner } from "./InviteResponseBanner";
+import { AutoApplyHistoryPanel } from "./AutoApplyHistoryPanel";
+import { ApplyQuestionsDialog } from "./ApplyQuestionsDialog";
+import { useTsentaApply } from "@/hooks/useTsentaApply";
+import type { PublicTsentaApplication } from "@/lib/tsenta/types";
 import type { Chain, ChainStatus } from "@/types/chain";
 import { STATUS_ORDER } from "@/types/chain";
 import { startOfCalendarWeekMs } from "@/lib/utils";
@@ -55,7 +59,16 @@ function sortChains(
 
 export function Dashboard() {
   const { data: session } = useSession();
+  const signedIn = Boolean(session?.user);
   const gmailConnected = session?.gmailConnected === true;
+  const {
+    applications: autoApplyHistory,
+    credits: autoApplyCredits,
+    answer: sendAutoApplyAnswers,
+    refresh: refreshAutoApply,
+  } = useTsentaApply(signedIn);
+  const [answeringAutoApply, setAnsweringAutoApply] =
+    useState<PublicTsentaApplication | null>(null);
   const {
     chains,
     studentVerified,
@@ -313,6 +326,11 @@ export function Dashboard() {
     setSelectedChain(null);
   }, [refresh]);
 
+  const handleSync = useCallback(async () => {
+    await sync();
+    void refreshAutoApply();
+  }, [sync, refreshAutoApply]);
+
   if (selectedChain) {
     return (
       <div>
@@ -321,7 +339,7 @@ export function Dashboard() {
           activeCount={uniqueActiveCount}
           syncing={syncing}
           progress={progress}
-          onSync={sync}
+          onSync={handleSync}
           lastSyncAt={lastSyncAt}
           notifications={notifications}
           unreadCount={unreadCount}
@@ -356,7 +374,7 @@ export function Dashboard() {
         activeCount={uniqueActiveCount}
         syncing={syncing}
         progress={progress}
-        onSync={sync}
+        onSync={handleSync}
         lastSyncAt={lastSyncAt}
         notifications={notifications}
         unreadCount={unreadCount}
@@ -434,8 +452,18 @@ export function Dashboard() {
           </div>
         )}
 
+        {signedIn ? (
+          <AutoApplyHistoryPanel
+            applications={autoApplyHistory}
+            loading={autoApplyCredits === null}
+            onAnswer={(app) => setAnsweringAutoApply(app)}
+          />
+        ) : null}
+
+        <div id="application-pipeline" className="scroll-mt-24" />
+
         {chains.length === 0 ? (
-          <EmptyState onSync={sync} onRetry={refresh} loading={loading} />
+          <EmptyState onSync={handleSync} onRetry={refresh} loading={loading} />
         ) : (
           <>
             {/* Date Filter - above pipeline so it filters the stats */}
@@ -754,6 +782,19 @@ export function Dashboard() {
         <TrackerStatsSidebar chains={chains} />
         </div>
       </div>
+
+      {answeringAutoApply?.status === "needs_answers" ? (
+        <ApplyQuestionsDialog
+          application={answeringAutoApply}
+          onSubmit={async (answers) => {
+            const err = await sendAutoApplyAnswers(answeringAutoApply.id, answers);
+            if (!err) void refreshAutoApply();
+            setAnsweringAutoApply(null);
+            return err;
+          }}
+          onClose={() => setAnsweringAutoApply(null)}
+        />
+      ) : null}
     </div>
   );
 }
