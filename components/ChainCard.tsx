@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Chain } from "@/types/chain";
 import { StatusBadge } from "./StatusBadge";
+import { AutoApplyBadge } from "./AutoApplyBadge";
 import { formatRelativeTime } from "@/lib/utils";
 
 function companyInitials(name: string): string {
@@ -54,9 +55,12 @@ export function ChainCard({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900 truncate group-hover:text-blue-700 transition-colors">
-                {chain.canonical_company}
-              </h3>
+              <div className="flex min-w-0 items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-900 truncate group-hover:text-blue-700 transition-colors">
+                  {chain.canonical_company}
+                </h3>
+                {chain.from_auto_apply ? <AutoApplyBadge /> : null}
+              </div>
               <StatusBadge status={chain.status} />
             </div>
             <div className="flex items-center justify-between mt-1.5">

@@ -6,6 +6,7 @@ import type { Chain, ChainStatus } from "@/types/chain";
 import { STATUS_ORDER } from "@/types/chain";
 import type { AppEvent, EventType } from "@/types/event";
 import { StatusBadge } from "./StatusBadge";
+import { AutoApplyBadge } from "./AutoApplyBadge";
 import { useChainEvents } from "@/hooks/useChains";
 import { formatRelativeTime, formatDeadline } from "@/lib/utils";
 
@@ -321,12 +322,19 @@ export function ChainView({
         ) : (
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-xl font-bold text-slate-900">
+              <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold text-slate-900">
                 {chain.canonical_company}
+                {chain.from_auto_apply ? <AutoApplyBadge className="normal-case" /> : null}
               </h2>
               <p className="text-sm text-slate-500 mt-0.5">
                 {chain.role_title || "Unknown role"}
               </p>
+              {chain.from_auto_apply ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  Submitted with Auto Apply. Follow-ups in your personal inbox may be limited; check
+                  Find internships → My Auto Applies for status.
+                </p>
+              ) : null}
             </div>
             <StatusBadge status={chain.status} />
           </div>

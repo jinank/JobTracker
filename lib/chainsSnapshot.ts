@@ -12,7 +12,8 @@ export function chainsDataEqual(a: Chain[], b: Chain[]): boolean {
       x.last_event_at !== y.last_event_at ||
       x.canonical_company !== y.canonical_company ||
       x.role_title !== y.role_title ||
-      x.confidence !== y.confidence
+      x.confidence !== y.confidence ||
+      Boolean(x.from_auto_apply) !== Boolean(y.from_auto_apply)
     ) {
       return false;
     }

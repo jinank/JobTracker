@@ -18,6 +18,8 @@ export interface Chain {
   account_id: string;
   /** User-entered / self-reported notes (newline-separated log lines) */
   user_notes?: string | null;
+  /** Linked from a submitted Auto Apply (tsenta_applications.chain_id). */
+  from_auto_apply?: boolean;
 }
 
 export const STATUS_ORDER: ChainStatus[] = [

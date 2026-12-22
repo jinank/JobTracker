@@ -70,6 +70,14 @@ export function useTsentaApply(enabled: boolean) {
     [upsert, refresh]
   );
 
+  const applications = useMemo(() => {
+    const byId = new Map<string, PublicTsentaApplication>();
+    for (const app of Object.values(byKey)) {
+      if (!byId.has(app.id)) byId.set(app.id, app);
+    }
+    return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
+  }, [byKey]);
+
   const progressingIds = useMemo(
     () =>
       [
@@ -195,5 +203,16 @@ export function useTsentaApply(enabled: boolean) {
     []
   );
 
-  return { byKey, credits, apply, answer, buyCredits, buying, confirmPurchase, refresh, error };
+  return {
+    byKey,
+    applications,
+    credits,
+    apply,
+    answer,
+    buyCredits,
+    buying,
+    confirmPurchase,
+    refresh,
+    error,
+  };
 }

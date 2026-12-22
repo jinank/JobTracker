@@ -17,6 +17,8 @@ export interface Chain {
   created_at: number; // Unix ms
   account_id: string;
   user_notes?: string | null;
+  /** Linked from a submitted Auto Apply (tsenta_applications.chain_id). */
+  from_auto_apply?: boolean;
 }
 
 // Status ordering for state machine (higher index = later stage)

@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Chain, ChainStatus } from "@/types/chain";
 import { STATUS_ORDER } from "@/types/chain";
 import { StatusBadge } from "./StatusBadge";
+import { AutoApplyBadge } from "./AutoApplyBadge";
 import { formatRelativeTime } from "@/lib/utils";
 
 function companyInitials(name: string): string {
@@ -93,6 +94,7 @@ export function CompanyGroupCard({
     (a, b) => STATUS_ORDER.indexOf(a) - STATUS_ORDER.indexOf(b)
   );
   const headlineStatus = primaryStatus(statuses);
+  const hasAutoApply = group.chains.some((c) => c.from_auto_apply);
   const reachOutUrl = `/reach-out?company=${encodeURIComponent(group.company)}&chainId=${primary.chain_id}${primary.role_title ? `&role=${encodeURIComponent(primary.role_title)}` : ""}`;
 
   const handleHeaderActivate = () => {
@@ -128,6 +130,7 @@ export function CompanyGroupCard({
                       +{extraCount} more
                     </span>
                   )}
+                  {hasAutoApply ? <AutoApplyBadge /> : null}
                 </div>
                 <StatusBadge status={headlineStatus} />
               </div>
@@ -188,8 +191,9 @@ export function CompanyGroupCard({
                   className="w-full flex items-center justify-between gap-3 px-5 py-3 text-left hover:bg-white transition-colors"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-slate-800 truncate">
-                      {c.role_title || "Unknown role"}
+                    <p className="text-sm font-medium text-slate-800 truncate flex items-center gap-2">
+                      <span className="truncate">{c.role_title || "Unknown role"}</span>
+                      {c.from_auto_apply ? <AutoApplyBadge /> : null}
                     </p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                       {formatRelativeTime(c.last_event_at)}

@@ -28,6 +28,8 @@ export type PublicTsentaApplication = {
   failureReason: string | null;
   chainId: string | null;
   questions: ApplyQuestion[];
+  /** Application row created_at (ms). */
+  createdAt: number;
 };
 
 export function isInFlightStatus(status: string): boolean {

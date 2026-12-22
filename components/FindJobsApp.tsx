@@ -13,6 +13,7 @@ import { useInternshipPreferences } from "@/hooks/useInternshipPreferences";
 import { useApplyProfile } from "@/hooks/useApplyProfile";
 import { useTsentaApply } from "@/hooks/useTsentaApply";
 import { InternshipMatchPanel } from "@/components/InternshipMatchPanel";
+import { AutoApplyHistoryPanel } from "@/components/AutoApplyHistoryPanel";
 import type { JobListing } from "@/types/jobListing";
 import type { PublicTsentaApplication } from "@/lib/tsenta/types";
 import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
@@ -122,14 +123,16 @@ export function FindJobsApp() {
   const canAutoApply = signedIn && applyProfile.configured;
   const {
     byKey: applyByKey,
+    applications: autoApplyHistory,
     credits,
     apply: startApply,
     answer: sendAnswers,
     buyCredits,
     buying,
     confirmPurchase,
+    refresh: refreshAutoApply,
     error: applyError,
-  } = useTsentaApply(canAutoApply);
+  } = useTsentaApply(signedIn);
   const applyProfileRef = useRef<HTMLDivElement>(null);
   const matchPanelRef = useRef<HTMLDivElement>(null);
   const [answeringKey, setAnsweringKey] = useState<string | null>(null);
@@ -219,6 +222,7 @@ export function FindJobsApp() {
       const result = await startApply({ listingId: job.id, applyUrl: job.applyUrl });
       if (result.ok) {
         void applyProfile.refresh();
+        void refreshAutoApply();
       }
       if ("needsProfile" in result && result.needsProfile) {
         focusAutoApplySetup();
@@ -229,7 +233,7 @@ export function FindJobsApp() {
         void buyCredits();
       }
     },
-    [startApply, focusAutoApplySetup, buyCredits, applyProfile.refresh]
+    [startApply, focusAutoApplySetup, buyCredits, applyProfile.refresh, refreshAutoApply]
   );
 
   const handleAnswer = useCallback((application: PublicTsentaApplication) => {
@@ -513,6 +517,14 @@ export function FindJobsApp() {
               </div>
 
               {filtersBar}
+
+              {signedIn ? (
+                <AutoApplyHistoryPanel
+                  applications={autoApplyHistory}
+                  loading={credits === null}
+                  onAnswer={handleAnswer}
+                />
+              ) : null}
 
               {error && (
                 <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">

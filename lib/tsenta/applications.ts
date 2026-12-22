@@ -42,6 +42,7 @@ export function toPublicApplication(row: TsentaApplicationRow): PublicTsentaAppl
     failureReason: row.failure_reason,
     chainId: row.chain_id,
     questions: row.status === "needs_answers" ? row.questions ?? [] : [],
+    createdAt: Date.parse(row.created_at) || 0,
   };
 }
 

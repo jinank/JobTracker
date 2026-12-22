@@ -37,8 +37,31 @@ export async function GET() {
     if (data.length < PAGE) break;
   }
 
+  const { data: autoApplyRows, error: autoErr } = await supabase
+    .from("tsenta_applications")
+    .select("chain_id")
+    .eq("user_id", user.userId)
+    .not("chain_id", "is", null);
+
+  if (autoErr) {
+    return NextResponse.json({ error: autoErr.message }, { status: 500 });
+  }
+
+  const autoApplyChainIds = new Set(
+    (autoApplyRows ?? [])
+      .map((row) => row.chain_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0)
+  );
+
+  const chains = allChains.map((row) => {
+    const chainId = row.chain_id;
+    const from_auto_apply =
+      typeof chainId === "string" && autoApplyChainIds.has(chainId);
+    return from_auto_apply ? { ...row, from_auto_apply: true } : row;
+  });
+
   return NextResponse.json({
-    chains: allChains,
+    chains,
     paid: user.paid,
     studentVerified: user.studentVerified,
     hasProSubscription: user.hasProSubscription,
