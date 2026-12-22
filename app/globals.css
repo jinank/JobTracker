@@ -321,21 +321,21 @@ body {
 /* ── Home page: playful, listing-first ───────────────────── */
 
 .home-bg {
-  background-color: #fffdf8;
+  background-color: #fbfaf7;
   background-image:
-    radial-gradient(ellipse 60% 40% at 0% 0%, rgba(244, 114, 182, 0.14), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 0%, rgba(251, 191, 36, 0.16), transparent),
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(107, 70, 254, 0.08), transparent);
+    radial-gradient(ellipse 55% 38% at 0% 0%, rgba(167, 139, 250, 0.16), transparent),
+    radial-gradient(ellipse 50% 36% at 100% 0%, rgba(251, 191, 36, 0.12), transparent),
+    radial-gradient(ellipse 70% 42% at 50% 18%, rgba(107, 70, 254, 0.07), transparent);
   background-repeat: no-repeat;
 }
 
 .home-gradient-text {
-  background: linear-gradient(100deg, #6b46fe, #ec4899, #f59e0b, #6b46fe);
-  background-size: 300% 100%;
+  background: linear-gradient(105deg, #5b36e6, #7c3aed 42%, #c026d3 78%, #d97706);
+  background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: home-gradient-slide 8s linear infinite;
+  animation: home-gradient-slide 10s linear infinite;
 }
 
 @keyframes home-gradient-slide {
@@ -369,8 +369,8 @@ body {
 }
 
 .home-card:hover {
-  transform: translate3d(0, -5px, 0) rotate(-0.4deg);
-  box-shadow: 0 18px 36px -16px rgba(107, 70, 254, 0.3);
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 22px 44px -22px rgba(107, 70, 254, 0.28);
 }
 
 @keyframes home-bob {
