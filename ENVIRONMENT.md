@@ -128,7 +128,7 @@ AUTH_EMAIL_FROM=SuperInterns <auth@summer2027internships.com>
 
 ## One-click auto-apply
 
-Server-side apply uses `TSENTA_PARTNER_KEY` in `.env.local` (never expose it to the browser). An `sk_test_` key runs in the sandbox, where nothing reaches an employer; an `sk_live_` key submits real applications. Run `supabase/migration_v17_tsenta_apply.sql` and `supabase/migration_v19_auto_apply_credits.sql` in the SQL editor, then add:
+Server-side apply uses `TSENTA_PARTNER_KEY` in `.env.local` (never expose it to the browser). An `sk_test_` key runs in the sandbox, where nothing reaches an employer; an `sk_live_` key submits real applications. Run `supabase/migration_v17_tsenta_apply.sql`, `supabase/migration_v19_auto_apply_credits.sql`, and `supabase/migration_v21_referrals.sql` in the SQL editor, then add:
 
 ```env
 TSENTA_PARTNER_KEY=

@@ -8,7 +8,7 @@ import { SiteNavMarketing } from "@/components/SiteNav";
 import { MarketingFaqJsonLd } from "@/components/seo/MarketingFaqJsonLd";
 import { useInternshipPreview } from "@/hooks/useInternships";
 import { MARKETING_FAQ_ITEMS } from "@/lib/marketingFaq";
-import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
+import { AUTO_APPLY_PACK_CREDITS, REFERRAL_AUTO_APPLY_CREDITS } from "@/lib/autoApplyPack";
 
 const PREVIEW_LIMIT = 50;
 
@@ -136,7 +136,8 @@ export function LandingPage() {
                   Free to search and track
                 </h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                  New accounts get {AUTO_APPLY_PACK_CREDITS} free Auto Applies. After that, extra packs are{" "}
+                  New accounts get {AUTO_APPLY_PACK_CREDITS} free Auto Applies. Refer a friend and get{" "}
+                  {REFERRAL_AUTO_APPLY_CREDITS} more when they join. After that, extra packs are{" "}
                   {AUTO_APPLY_PACK_CREDITS} for $1.
                 </p>
               </div>

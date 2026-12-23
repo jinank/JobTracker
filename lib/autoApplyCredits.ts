@@ -1,5 +1,8 @@
 import { supabase } from "@/lib/supabase";
-import { NEW_USER_WELCOME_AUTO_APPLY_CREDITS } from "@/lib/autoApplyPack";
+import {
+  NEW_USER_WELCOME_AUTO_APPLY_CREDITS,
+  REFERRAL_AUTO_APPLY_CREDITS,
+} from "@/lib/autoApplyPack";
 
 type AdjustReason = "purchase" | "spend" | "refund" | "grant";
 
@@ -65,6 +68,25 @@ export async function grantAutoApplyWelcome(userId: string): Promise<boolean> {
     NEW_USER_WELCOME_AUTO_APPLY_CREDITS,
     "grant",
     welcomeGrantRef(userId)
+  );
+  if (result === -3) throw new Error("User not found.");
+  return result >= 0;
+}
+
+function referralGrantRef(referredUserId: string): string {
+  return `referral:${referredUserId}`;
+}
+
+/** One-time referral grant to the referrer. False if already granted (-2). */
+export async function grantAutoApplyReferral(
+  referrerId: string,
+  referredUserId: string
+): Promise<boolean> {
+  const result = await adjust(
+    referrerId,
+    REFERRAL_AUTO_APPLY_CREDITS,
+    "grant",
+    referralGrantRef(referredUserId)
   );
   if (result === -3) throw new Error("User not found.");
   return result >= 0;

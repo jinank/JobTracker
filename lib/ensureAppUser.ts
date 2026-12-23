@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { grantAutoApplyWelcome } from "@/lib/autoApplyCredits";
+import { ensureUserReferralCode } from "@/lib/referrals";
 import { recordUserSignIn } from "@/lib/userTelemetry";
 
 export type AppAuthProvider = "google" | "google-gmail" | "email";
@@ -61,6 +62,12 @@ export async function ensureAppUser(params: {
         );
       });
     }
+    void ensureUserReferralCode(data.id).catch((err) => {
+      console.error(
+        "[auth] referral code:",
+        err instanceof Error ? err.message : err
+      );
+    });
     void recordUserSignIn({
       userId: data.id,
       email,

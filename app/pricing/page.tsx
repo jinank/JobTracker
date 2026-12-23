@@ -5,7 +5,8 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { SiteNavMarketing } from "@/components/SiteNav";
 import { LoginLink } from "@/components/LoginLink";
-import { AUTO_APPLY_PACK_CREDITS } from "@/lib/autoApplyPack";
+import { ReferralCard } from "@/components/ReferralCard";
+import { AUTO_APPLY_PACK_CREDITS, REFERRAL_AUTO_APPLY_CREDITS } from "@/lib/autoApplyPack";
 import {
   autoApplyPackLabel,
   type AutoApplyCurrency,
@@ -52,6 +53,7 @@ export default function PricingPage() {
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
             Internship listings, application tracking, mock interviews, and mentor search are free
             with an account. Auto Apply is optional: {AUTO_APPLY_PACK_CREDITS} applications for $1.
+            Refer a friend and get {REFERRAL_AUTO_APPLY_CREDITS} free applications when they join.
           </p>
         </div>
 
@@ -108,6 +110,31 @@ export default function PricingPage() {
               Browse internships
             </Link>
           </div>
+        </div>
+
+        <div className="mt-6">
+          {session ? (
+            <ReferralCard />
+          ) : (
+            <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-scale-purple">
+                Refer a friend
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-semibold text-slate-900">
+                Get {REFERRAL_AUTO_APPLY_CREDITS} free applications
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                Sign in, copy your referral link, and share it with a friend. When they create an
+                account, you get {REFERRAL_AUTO_APPLY_CREDITS} Auto Applies.
+              </p>
+              <LoginLink
+                callbackUrl="/pricing"
+                className="mt-4 inline-flex items-center justify-center rounded-xl bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+              >
+                Sign in to get your link
+              </LoginLink>
+            </div>
+          )}
         </div>
       </main>
     </div>

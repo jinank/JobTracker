@@ -7,6 +7,7 @@ import { SiteNavApp } from "@/components/SiteNav";
 import { AppHeaderActions } from "@/components/AppHeaderActions";
 import { InternshipTable } from "@/components/InternshipTable";
 import { ApplyProfileForm } from "@/components/ApplyProfileForm";
+import { ReferralCard } from "@/components/ReferralCard";
 import { ApplyQuestionsDialog } from "@/components/ApplyQuestionsDialog";
 import { useChains } from "@/hooks/useChains";
 import { useInternships } from "@/hooks/useInternships";
@@ -263,6 +264,7 @@ export function FindJobsApp() {
         error={applyProfile.error}
         onSave={applyProfile.save}
       />
+      <ReferralCard compact />
     </div>
   ) : null;
 

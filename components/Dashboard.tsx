@@ -16,6 +16,7 @@ import { EmptyState } from "./EmptyState";
 import { TrackerStatsSidebar } from "./TrackerStatsSidebar";
 import { InviteResponseBanner } from "./InviteResponseBanner";
 import { AutoApplyHistoryPanel } from "./AutoApplyHistoryPanel";
+import { ReferralCard } from "./ReferralCard";
 import { ApplyQuestionsDialog } from "./ApplyQuestionsDialog";
 import { useTsentaApply } from "@/hooks/useTsentaApply";
 import type { PublicTsentaApplication } from "@/lib/tsenta/types";
@@ -453,11 +454,14 @@ export function Dashboard() {
         )}
 
         {signedIn ? (
-          <AutoApplyHistoryPanel
-            applications={autoApplyHistory}
-            loading={autoApplyCredits === null}
-            onAnswer={(app) => setAnsweringAutoApply(app)}
-          />
+          <>
+            <AutoApplyHistoryPanel
+              applications={autoApplyHistory}
+              loading={autoApplyCredits === null}
+              onAnswer={(app) => setAnsweringAutoApply(app)}
+            />
+            <ReferralCard />
+          </>
         ) : null}
 
         <div id="application-pipeline" className="scroll-mt-24" />

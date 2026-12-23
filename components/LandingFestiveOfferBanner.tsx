@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { LoginLink } from "@/components/LoginLink";
-import { NEW_USER_WELCOME_AUTO_APPLY_CREDITS } from "@/lib/autoApplyPack";
+import {
+  NEW_USER_WELCOME_AUTO_APPLY_CREDITS,
+  REFERRAL_AUTO_APPLY_CREDITS,
+} from "@/lib/autoApplyPack";
 
 export function LandingFestiveOfferBanner() {
   return (
@@ -12,7 +15,7 @@ export function LandingFestiveOfferBanner() {
         <p className="text-center text-sm sm:text-left">
           <span className="font-semibold text-amber-200">Festive offer.</span>{" "}
           <span className="text-white/90">
-            {NEW_USER_WELCOME_AUTO_APPLY_CREDITS} free Auto Applies when you create an account. No card required.
+            {NEW_USER_WELCOME_AUTO_APPLY_CREDITS} free Auto Applies when you create an account. Refer a friend and get {REFERRAL_AUTO_APPLY_CREDITS} more. No card required.
           </span>
         </p>
         <div className="flex shrink-0 items-center gap-2">
