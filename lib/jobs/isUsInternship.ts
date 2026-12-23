@@ -25,6 +25,8 @@ const NON_US_MARKERS = [
   /\bmontreal\b/i,
   /\bindia\b/i,
   /\bsingapore\b/i,
+  /\bserbia\b/i,
+  /\bbelgrade\b/i,
 ];
 
 const US_MARKERS = [
@@ -118,6 +120,15 @@ export function isUsInternship(
 ): boolean {
   if (shouldExcludeInternshipTitle(title)) return false;
   if (!isInternshipTitle(title, opts?.forceInternship)) return false;
+  const loc = locationRaw.trim();
+  // Mixed strings like "Belgrade; Remote (US)" are not US internships.
+  if (/\b(serbia|belgrade)\b/i.test(loc)) {
+    const usCity = [
+      "San Francisco", "New York", "Seattle", "Boston", "Austin", "Chicago",
+      "Los Angeles", "Denver", "Atlanta", "Miami", "Portland", "San Diego",
+    ].some((city) => loc.toLowerCase().includes(city.toLowerCase()));
+    if (!usCity) return false;
+  }
   const { country } = parseUsLocation(locationRaw);
   return country === "US";
 }
